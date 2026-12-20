@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>云海小站 · 正在为你打开</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100svh; display: grid; place-items: center;
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg, #bfe3f2 0%, #eaf6fb 55%, #fff7ea 100%);
+    color: #17384a; padding: 24px;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: linear-gradient(180deg, #0d2436 0%, #123044 55%, #1d2b33 100%); color: #e8f4fa; }
+    .card { background: rgba(13, 36, 54, .72) !important; }
+    .sub { color: #b9d4e2 !important; }
+  }
+  .card {
+    max-width: 420px; width: 100%; text-align: center;
+    background: rgba(255,255,255,.78); border-radius: 20px; padding: 32px 24px;
+    box-shadow: 0 12px 40px rgba(23,56,74,.16);
+  }
+  .moon { font-size: 44px; line-height: 1; }
+  h1 { font-size: 24px; margin: 14px 0 6px; }
+  .sub { color: #4a6b7d; font-size: 15px; margin: 0 0 22px; line-height: 1.6; }
+  .btn {
+    display: block; width: 100%; padding: 14px 16px; margin: 10px 0;
+    border-radius: 12px; border: 0; font-size: 16px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+  }
+  .primary { background: #f59e0b; color: #fff; }
+  .ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; opacity: .85; }
+  #status { font-size: 14px; min-height: 1.4em; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="moon" aria-hidden="true">🌙</div>
+  <h1>云海小站</h1>
+  <p class="sub">Sky 国际服身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面</p>
+  <p id="status">正在为你找现在能打开的那台机器…</p>
+  <a class="btn primary" id="enter" href="https://sky.yunhai.workers.dev/">进入云海小站</a>
+  <a class="btn ghost" id="atlas" href="https://sky.yunhai.workers.dev/">打开礼包图鉴</a>
+  <a class="btn ghost" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
+</main>
+<script>
+(function () {
+  // 双机轮班：UTC 3 小时一块，偶数块主机值班（与站内 site-origin.js 同口径）。
+  var IDS = { host: 'agq2ipilnftnsqoytbx5hgtyla', standby: 'agq2jafc75jo5twykoom37uhci' };
+  function dutyName(now) { return Math.floor(now / 10800000) % 2 === 0 ? 'host' : 'standby'; }
+  function origin(name, port) { return 'https://' + port + '-' + IDS[name] + '.instabox.tech'; }
+
+  var params = new URLSearchParams(location.search);
+  var wantAtlas = params.get('to') === 'atlas';
+  params.delete('to');
+  var query = params.toString() ? '?' + params.toString() : '';
+  // 深链路径透传（404.html 承接）；根路径不带尾巴。
+  var path = location.pathname && location.pathname !== '/' ? location.pathname : '/';
+  var suffix = path + query + location.hash;
+
+  var now = Date.now();
+  var duty = dutyName(now);
+  var other = duty === 'host' ? 'standby' : 'host';
+  var port = wantAtlas ? 3001 : 3000;
+
+  var enterBtn = document.getElementById('enter');
+  var atlasBtn = document.getElementById('atlas');
+  var status = document.getElementById('status');
+  // 按钮先按轮班表填好，探测只用来纠偏（顶班/提前交班时值班机可能不是轮班表那台）。
+  enterBtn.href = origin(duty, 3000) + (wantAtlas ? '/' : suffix);
+  atlasBtn.href = origin(duty, 3001) + '/';
+
+  function probe(name) {
+    // 只探一次、带超时。探休息机回平台 503 且不会把它叫醒。
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+    return fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (timer) clearTimeout(timer); return r.ok; })
+      .catch(function () { if (timer) clearTimeout(timer); return false; });
+  }
+
+  function go(name) {
+    enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' : suffix);
+    atlasBtn.href = origin(name, 3001) + '/';
+    status.textContent = '找到了，正在打开…';
+    location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
+  }
+
+  probe(duty).then(function (ok) {
+    if (ok) return go(duty);
+    return probe(other).then(function (ok2) {
+      if (ok2) return go(other);
+      status.textContent = '两台机器都在休息，稍等几分钟再点下面的按钮，或用备用入口。';
+    });
+  });
+})();
+</script>
+</body>
+</html>
