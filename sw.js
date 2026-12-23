@@ -5,7 +5,7 @@
    避免每次打开全量重下（2026-12-23 第二次打开奇慢根因之一：
    全外壳 no-store 重下+SW 更新重载）。外壳版本靠 CACHE 号失效，
    每次改入口必须 bump。不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v16';
+const CACHE = 'yunhai-entrance-v17';
 const SHELL = [
   './',
   './index.html',
@@ -18,6 +18,10 @@ const SHELL = [
   './cat-512.svg',
   './cat-maskable.svg',
   './bg.svg',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
 ];
 /* 离线且缓存未命中时的最小提示页：绝不 respondWith(undefined)，
    否则浏览器只会给一个空白/报错页，用户不知道发生了什么。 */
