@@ -6,40 +6,199 @@
 <meta name="robots" content="noindex, nofollow">
 <title>云海小站 · 正在为你打开</title>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { min-height: 100%; }
   body {
     margin: 0; min-height: 100svh; display: grid; place-items: center;
-    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: linear-gradient(180deg, #bfe3f2 0%, #eaf6fb 55%, #fff7ea 100%);
-    color: #17384a; padding: 24px;
+    font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #f2f7fc; padding: 20px 14px 28px; position: relative; overflow-x: hidden;
+    background:
+      radial-gradient(120% 70% at 85% -10%, rgba(255,176,92,.34), transparent 55%),
+      radial-gradient(110% 65% at 8% -5%, rgba(56,140,220,.40), transparent 55%),
+      linear-gradient(180deg, #0a1730 0%, #10294d 34%, #17506b 62%, #7d5a4a 88%, #a06a4e 100%);
+    background-attachment: fixed;
   }
-  @media (prefers-color-scheme: dark) {
-    body { background: linear-gradient(180deg, #0d2436 0%, #123044 55%, #1d2b33 100%); color: #e8f4fa; }
-    .card { background: rgba(13, 36, 54, .72) !important; }
-    .sub { color: #b9d4e2 !important; }
+  /* 星光 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .85;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 9%, #fff, transparent 60%),
+      radial-gradient(1.2px 1.2px at 28% 16%, #cfe6ff, transparent 60%),
+      radial-gradient(2px 2px at 44% 7%, #fff, transparent 60%),
+      radial-gradient(1.2px 1.2px at 61% 13%, #ffe9c4, transparent 60%),
+      radial-gradient(1.7px 1.7px at 76% 8%, #fff, transparent 60%),
+      radial-gradient(1.2px 1.2px at 90% 18%, #cfe6ff, transparent 60%),
+      radial-gradient(1.3px 1.3px at 6% 26%, #ffe9c4, transparent 60%),
+      radial-gradient(1.1px 1.1px at 95% 32%, #fff, transparent 60%),
+      radial-gradient(1.4px 1.4px at 36% 24%, #fff, transparent 60%),
+      radial-gradient(1.1px 1.1px at 68% 27%, #cfe6ff, transparent 60%);
+  }
+  /* 云层 */
+  body::after {
+    content: ""; position: fixed; left: -20%; right: -20%; bottom: -70px; height: 210px;
+    pointer-events: none; filter: blur(26px); opacity: .55;
+    background:
+      radial-gradient(46% 62% at 22% 62%, rgba(255,255,255,.75), transparent 70%),
+      radial-gradient(52% 70% at 55% 72%, rgba(255,230,205,.8), transparent 70%),
+      radial-gradient(44% 60% at 84% 60%, rgba(255,255,255,.65), transparent 70%);
   }
   .card {
-    max-width: 420px; width: 100%; text-align: center;
-    background: rgba(255,255,255,.78); border-radius: 20px; padding: 32px 24px;
-    box-shadow: 0 12px 40px rgba(23,56,74,.16);
+    position: relative; z-index: 1; width: 100%; max-width: 420px; text-align: center;
+    background: linear-gradient(165deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+    border: 1px solid rgba(255,255,255,.28); border-radius: 28px; padding: 30px 22px 26px;
+    box-shadow: 0 24px 60px rgba(4,12,28,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    backdrop-filter: blur(16px) saturate(1.25); -webkit-backdrop-filter: blur(16px) saturate(1.25);
   }
-  .moon { font-size: 44px; line-height: 1; }
-  h1 { font-size: 24px; margin: 14px 0 6px; }
-  .sub { color: #4a6b7d; font-size: 15px; margin: 0 0 22px; line-height: 1.6; }
+  .logo {
+    width: 68px; height: 68px; margin: 0 auto 4px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.5), rgba(255,255,255,.10) 62%);
+    border: 1px solid rgba(255,255,255,.45);
+    box-shadow: 0 10px 26px rgba(4,12,28,.35), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  h1 { font-size: 25px; letter-spacing: .04em; margin: 12px 0 6px; font-weight: 700; }
+  .sub { color: rgba(233,243,252,.86); font-size: 14.5px; margin: 0 0 20px; line-height: 1.65; }
   .btn {
-    display: block; width: 100%; padding: 14px 16px; margin: 10px 0;
-    border-radius: 12px; border: 0; font-size: 16px; font-weight: 600;
-    text-decoration: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 52px; padding: 13px 16px; margin: 10px 0;
+    border-radius: 16px; border: 0; font-size: 16px; font-weight: 600; line-height: 1.45;
+    text-decoration: none; cursor: pointer; color: #fff; font-family: inherit;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
   }
-  .primary { background: #f59e0b; color: #fff; }
-  .ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; opacity: .85; }
-  #status { font-size: 14px; min-height: 1.4em; margin: 0 0 6px; }
+  .btn { text-shadow: 0 1px 2px rgba(0,0,0,.28); }
+  .btn:active { transform: translateY(1px) scale(.99); filter: brightness(1.06); }
+  .btn svg { flex: none; }
+  .primary {
+    background: linear-gradient(160deg, #f59e0b, #c2410c);
+    box-shadow: 0 10px 24px rgba(240,127,19,.38), inset 0 1px 0 rgba(255,255,255,.55);
+    color: #fff;
+  }
+  .ghost {
+    background: rgba(255,255,255,.10); color: #f2f7fc;
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  #status { font-size: 14.5px; min-height: 1.4em; margin: 0 0 8px; color: #ffe3b3; }
+  .reassure, .warn {
+    font-size: 13.5px; line-height: 1.75; text-align: left; margin: 14px 0 6px;
+    border-radius: 16px; padding: 12px 15px;
+    background: rgba(255,183,77,.13); border: 1px solid rgba(255,205,130,.35); color: #fdf1de;
+  }
+  .steps { text-align: left; font-size: 14.5px; line-height: 1.7; margin: 14px 0 6px; padding: 0; list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step; position: relative; padding: 11px 12px 11px 50px; margin: 8px 0;
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.20); border-radius: 14px;
+  }
+  .steps li::before {
+    content: counter(step); position: absolute; left: 13px; top: 12px;
+    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; color: #123;
+    background: linear-gradient(160deg, #ffe1a8, #ffb84d);
+    box-shadow: 0 4px 10px rgba(0,0,0,.25);
+  }
+  .small-link { display: inline-block; margin-top: 14px; font-size: 14px; color: #ffe3b3; text-decoration: none; }
+  .foot-note { margin: 14px 2px 0; font-size: 12.5px; line-height: 1.65; color: rgba(240,248,255,.92); text-align: center; }
+
+  /* ===== 选择页：左国际服夜空 / 右国服晨光，中间竖线，底部横跨大按钮 ===== */
+  #choose-card { max-width: 560px; padding: 26px 16px 20px; text-align: left; }
+  #choose-card h1 { text-align: center; font-size: 24px; margin-top: 10px; }
+  #choose-card .sub { text-align: center; margin-bottom: 18px; font-size: 14px; }
+  .choose-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; position: relative; }
+  .choose-cols::after {
+    content: ""; position: absolute; top: 6px; bottom: 6px; left: 50%; width: 2px; margin-left: -1px;
+    border-radius: 2px; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(125,211,252,.9) 22%, #fff 50%, rgba(251,191,36,.95) 78%, transparent);
+    box-shadow: 0 0 10px rgba(255,255,255,.55);
+  }
+  .choose-cols::before {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 9px; height: 9px; z-index: 3;
+    transform: translate(-50%,-50%) rotate(45deg); border-radius: 2px; pointer-events: none;
+    background: #fff; box-shadow: 0 0 12px rgba(255,255,255,.9);
+  }
+  .col {
+    border-radius: 22px; padding: 18px 10px 12px; color: #fff; text-align: center;
+    border: 1px solid rgba(255,255,255,.30);
+    box-shadow: 0 16px 36px rgba(4,12,28,.38), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .col-global {
+    background:
+      radial-gradient(90% 55% at 50% -8%, rgba(56,189,248,.45), transparent 60%),
+      linear-gradient(170deg, rgba(14,42,84,.92), rgba(9,74,96,.92));
+  }
+  .col-cn {
+    background:
+      radial-gradient(90% 55% at 50% -8%, rgba(251,191,36,.50), transparent 60%),
+      linear-gradient(170deg, rgba(122,32,10,.92), rgba(146,64,14,.92));
+  }
+  .col-badge {
+    width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 18px rgba(0,0,0,.28);
+  }
+  .col h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: .14em; text-indent: .14em; }
+  .col p { margin: 0 0 14px; font-size: 12.5px; line-height: 1.6; color: rgba(255,255,255,.88); }
+  .col .btn {
+    flex-direction: column; gap: 1px; min-height: 64px; margin: 9px 0; padding: 11px 4px;
+    border-radius: 16px; word-break: keep-all; overflow-wrap: normal;
+  }
+  .col .btn .b-main { font-size: 15.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+  .col .btn .b-sub { font-size: 12px; font-weight: 500; line-height: 1.35; opacity: .88; white-space: nowrap; }
+  .col-global .primary {
+    background: linear-gradient(160deg, #0284c7, #075985);
+    box-shadow: 0 10px 22px rgba(3,105,161,.45), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .col-cn .primary {
+    background: linear-gradient(160deg, #d97706, #c2410c);
+    box-shadow: 0 10px 22px rgba(234,88,12,.45), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .col .ghost { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.42); }
+  .direct-wide { margin-top: 18px; text-align: center; }
+  #direct-toggle {
+    min-height: 60px; margin: 0; border-radius: 18px; font-size: 17px; letter-spacing: .02em;
+    background: linear-gradient(92deg, #075985 0%, #155e75 34%, #9a3412 68%, #c2410c 100%);
+    border: 1px solid rgba(255,255,255,.40);
+    box-shadow: 0 14px 30px rgba(4,12,28,.42), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .direct-wide p { margin: 10px 4px 0; font-size: 13px; line-height: 1.6; color: rgba(233,243,252,.85); }
+  .direct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .direct-row .btn { margin: 0; min-height: 54px; padding: 13px 4px; font-size: 15.5px; white-space: nowrap; }
+  .direct-global {
+    background: linear-gradient(160deg, #0284c7, #0c4a6e);
+    box-shadow: 0 10px 22px rgba(7,89,133,.45), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .direct-cn {
+    background: linear-gradient(160deg, #d97706, #9a3412);
+    box-shadow: 0 10px 22px rgba(194,65,12,.45), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+
+  /* ===== 单目标引导页：同套玻璃语言，按服换气质 ===== */
+  #install-card .logo { width: 60px; height: 60px; }
+  #install-card.theme-cn {
+    background:
+      radial-gradient(100% 55% at 50% -10%, rgba(251,191,36,.38), transparent 60%),
+      linear-gradient(168deg, rgba(110,34,12,.88), rgba(74,26,10,.90));
+  }
+  #install-card.theme-global {
+    background:
+      radial-gradient(100% 55% at 50% -10%, rgba(56,189,248,.38), transparent 60%),
+      linear-gradient(168deg, rgba(13,44,86,.88), rgba(8,58,82,.90));
+  }
+  #install-card.theme-cn .primary { background: linear-gradient(160deg, #d97706, #c2410c); box-shadow: 0 10px 24px rgba(234,88,12,.42), inset 0 1px 0 rgba(255,255,255,.55); }
+  #install-card.theme-global .primary { background: linear-gradient(160deg, #0284c7, #075985); box-shadow: 0 10px 24px rgba(3,105,161,.42), inset 0 1px 0 rgba(255,255,255,.55); }
+  #install-card h1 { font-size: 21px; line-height: 1.5; }
+  #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 </style>
 </head>
 <body>
 <main class="card">
-  <div class="moon" aria-hidden="true">🌙</div>
+  <div class="logo" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M33.5 6.5a15 15 0 1 0 8 19.6A17.5 17.5 0 0 1 33.5 6.5Z" fill="#ffe9b8"/>
+      <path d="M10 38.5a5.5 5.5 0 0 1 .9-10.9 7 7 0 0 1 13.4 1.6A4.8 4.8 0 0 1 23 38.5Z" fill="rgba(255,255,255,.92)"/>
+      <path d="M40 12l.9 2.3L43.2 15l-2.3.9L40 18.2l-.9-2.3L36.8 15l2.3-.7Z" fill="#fff"/>
+    </svg></div>
   <h1>云海小站</h1>
   <p class="sub">Sky 国际服身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面</p>
   <p id="status">正在为你找现在能打开的那台机器…</p>
