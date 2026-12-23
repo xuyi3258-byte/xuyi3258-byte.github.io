@@ -16,24 +16,20 @@
 /* 添加到桌面：统一快捷方式叫「云海」，指向本入口的寻找页
    （manifest-yunhai，start_url 带 start=search），每次打开先找
    值班机器、再出选项，不会钉死在某一台会休息的机器上。
-   旧的 ?install=home|home-cn|atlas|atlas-cn 引导页与旧图标
-   保持原样可用，各自换对应 manifest。 */
+   旧的 ?install=home|atlas 引导页与旧图标保持可用，各自换对应
+   manifest；旧国服链接 install=home-cn|atlas-cn 一律落到对应国际服站。 */
 (function () {
   var kind = new URLSearchParams(location.search).get('install');
+  if (kind === 'home-cn') kind = 'home';
+  if (kind === 'atlas-cn') kind = 'atlas';
   var names = {
     'home': ['manifest-home.webmanifest', '云海小站'],
-    'home-cn': ['manifest-home-cn.webmanifest', '复刻主场'],
-    'atlas': ['manifest-atlas.webmanifest', '礼包图鉴'],
-    'atlas-cn': ['manifest-atlas-cn.webmanifest', '国服账本']
+    'atlas': ['manifest-atlas.webmanifest', '礼包图鉴']
   };
   if (names[kind]) {
     document.getElementById('manifest-link').href = names[kind][0];
     document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[kind][1];
     document.title = names[kind][1] + ' · 添加到桌面';
-    if (kind.slice(-3) === '-cn') {
-      document.querySelector('link[rel="apple-touch-icon"]').href = 'icon-cn.svg';
-      document.querySelector('link[rel="icon"]').href = 'icon-cn.svg';
-    }
   }
 })();
 </script>
@@ -150,9 +146,8 @@
   #shortcut-panel .warn { margin-top: 10px; }
   #shortcut-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 
-  /* ===== 旧单目标引导页：同套夜空背景，按服换主按钮色（旧链接保留） ===== */
+  /* ===== 旧单目标引导页：同套夜空背景（旧链接保留） ===== */
   #install-card .logo { width: 60px; height: 60px; }
-  #install-card.theme-cn .primary { background: linear-gradient(160deg, #d97706, #c2410c); box-shadow: 0 10px 24px rgba(234,88,12,.42), inset 0 1px 0 rgba(255,255,255,.55); }
   #install-card.theme-global .primary { background: linear-gradient(160deg, #0284c7, #075985); box-shadow: 0 10px 24px rgba(3,105,161,.42), inset 0 1px 0 rgba(255,255,255,.55); }
   #install-card h1 { font-size: 22px; line-height: 1.5; letter-spacing: .04em; padding-left: .04em; }
   #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
@@ -228,7 +223,7 @@
       <path d="M40 12l.9 2.3L43.2 15l-2.3.9L40 18.2l-.9-2.3L36.8 15l2.3-.7Z" fill="#fff"/>
     </svg></div>
   <h1 id="main-title">云海</h1>
-  <p class="sub" id="main-sub">Sky 身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面，国服国际服进站后切换</p>
+  <p class="sub" id="main-sub">Sky 国际服身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面</p>
   <p id="status" role="status">正在寻找值班机器<span class="dots"></span></p>
   <p class="reassure" id="reassure">为什么要先找机器？云海是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会先找到正在值班的那台，找到后停下来让你选，不会直接跳走。<br>本站没有病毒、没有后门，不会要你的账号密码，也不会让你下载任何东西。</p>
 
@@ -255,7 +250,7 @@
       <button class="btn ghost" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note">国服 / 国际服不用在这里选，进站后点顶部「国际服 | 国服」自己切换，会记住你的选择。</p>
+    <p class="foot-note">云海小站与礼包图鉴都是国际服，进站就能用。</p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
@@ -311,14 +306,13 @@
     });
   }
 
-  /* 入口记住上次目标与服务器偏好（入口与站点不同域名，读不到站内记录，
-     所以由入口在深链/旧图标/直接进入时记）：直接进入回上次去的站，
-     首次默认云海小站；记着国服就透传 server=cn，轮班换机也不丢服。
-     站内手动切换入口感知不到，下次带 server 的深链会刷新这个偏好。 */
-  function remember(target, server) {
+  /* 入口记住上次目标（入口与站点不同域名，读不到站内记录，所以由入口
+     在深链/旧图标/直接进入时记）：直接进入回上次去的站，首次默认云海小站。
+     旧的服务器偏好一律清除，不再透传，只进国际服。 */
+  function remember(target) {
     try {
       if (target) localStorage.setItem('yh-last-target', target);
-      if (server === 'cn') localStorage.setItem('yh-last-server', 'cn');
+      localStorage.removeItem('yh-last-server');
     } catch (e) {}
   }
   function recall(key) {
@@ -326,30 +320,34 @@
   }
 
   var params = new URLSearchParams(location.search);
-  /* 旧单目标引导页：?install=home|home-cn|atlas|atlas-cn。
-     引导页不自动跳转（跳太快没法添加）；从桌面图标打开时
-     （standalone，或已点过「我已添加」）直接按目标进站。 */
+  /* 旧单目标引导页：?install=home|atlas；旧 home-cn|atlas-cn 映射到
+     对应国际服目标（不显示国服、不 404）。引导页不自动跳转（跳太快
+     没法添加）；从桌面图标打开时（standalone，或已点过「我已添加」）
+     直接按目标进站。 */
   var INSTALL_TARGETS = {
-    'home': { atlas: false, server: null, title: '云海小站' },
-    'home-cn': { atlas: false, server: 'cn', title: '云海国服复刻主场' },
-    'atlas': { atlas: true, server: null, title: '云海礼包图鉴' },
-    'atlas-cn': { atlas: true, server: 'cn', title: '云海国服礼包账本' }
+    'home': { atlas: false, title: '云海小站' },
+    'atlas': { atlas: true, title: '云海礼包图鉴' }
   };
-  var installKind = params.get('install');
+  var rawInstallKind = params.get('install');
+  var installKind = rawInstallKind === 'home-cn' ? 'home'
+    : rawInstallKind === 'atlas-cn' ? 'atlas' : rawInstallKind;
   var installTarget = INSTALL_TARGETS[installKind] || null;
   var standalone = window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone === true;
   var enteredBefore = false;
-  try { enteredBefore = localStorage.getItem('yh-entered-' + installKind) === '1'; } catch (e) {}
+  try {
+    enteredBefore = localStorage.getItem('yh-entered-' + installKind) === '1'
+      || (rawInstallKind !== installKind
+        && localStorage.getItem('yh-entered-' + rawInstallKind) === '1');
+  } catch (e) {}
   if (installTarget && !standalone && (!enteredBefore || params.get('guide') === '1')) {
     document.getElementById('main-card').hidden = true;
     var card = document.getElementById('install-card');
     card.hidden = false;
     document.getElementById('install-title').textContent = '把「' + installTarget.title + '」添加到桌面';
-    card.classList.add(installTarget.server === 'cn' ? 'theme-cn' : 'theme-global');
-    document.getElementById('install-sub').textContent = installTarget.server === 'cn'
-      ? '国服专属：图标永远指向入口，每次打开自动找到正在值班的机器。'
-      : '国际服：图标永远指向入口，每次打开自动找到正在值班的机器。';
+    card.classList.add('theme-global');
+    document.getElementById('install-sub').textContent =
+      '国际服：图标永远指向入口，每次打开自动找到正在值班的机器。';
     var deferredOld = null;
     var installBtn = document.getElementById('install-btn');
     window.addEventListener('beforeinstallprompt', function (event) {
@@ -364,11 +362,10 @@
       promptEvent.prompt();
     });
     function goInstallTarget() {
-      remember(installTarget.atlas ? 'atlas' : 'home', installTarget.server);
+      remember(installTarget.atlas ? 'atlas' : 'home');
       var q = new URLSearchParams(location.search);
-      q.delete('install'); q.delete('guide');
+      q.delete('install'); q.delete('guide'); q.delete('server');
       if (installTarget.atlas) q.set('to', 'atlas'); else q.delete('to');
-      if (installTarget.server) q.set('server', installTarget.server); else q.delete('server');
       location.replace(location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
     }
     document.getElementById('install-enter').addEventListener('click', function () {
@@ -389,16 +386,17 @@
   }
   if (installTarget) {
     // 从旧桌面图标打开：按目标改写参数，走下面深链自动进站流程。
-    remember(installTarget.atlas ? 'atlas' : 'home', installTarget.server);
+    remember(installTarget.atlas ? 'atlas' : 'home');
     params.delete('install');
     params.delete('guide');
+    params.delete('server');
     if (installTarget.atlas) params.set('to', 'atlas'); else params.delete('to');
-    if (installTarget.server) params.set('server', installTarget.server);
   }
 
   /* 寻找页判定：裸入口、桌面统一图标（start=search）、
      旧 ?install=choose 链接，都先寻找、找到后出两选项；
-     带目标的深链（to/server/路径/hash/其它参数）照常自动进入。 */
+     带目标的深链（to/旧 server/路径/hash/其它参数）照常自动进入，
+     其中 server 参数会被剥掉，只进国际服对应站。 */
   var keys = [];
   params.forEach(function (value, key) { keys.push(key); });
   var isSearchEntry = !installTarget
@@ -438,10 +436,9 @@
     var directSub = document.getElementById('direct-sub');
     var retryBtn = document.getElementById('retry-btn');
     var optionsBackup = document.getElementById('options-backup');
+    remember(null);
     var lastTarget = recall('yh-last-target') === 'atlas' ? 'atlas' : 'home';
-    var lastServer = recall('yh-last-server') === 'cn' ? 'cn' : null;
-    directSub.textContent = '进' + (lastTarget === 'atlas' ? '礼包图鉴' : '云海小站')
-      + (lastServer === 'cn' ? '（国服）' : '');
+    directSub.textContent = '进' + (lastTarget === 'atlas' ? '礼包图鉴' : '云海小站');
 
     /* 创建桌面快捷方式：安卓弹安装框（浏览器决定是否给），
        iPhone/微信走步骤说明；图标指向寻找页。 */
@@ -492,8 +489,7 @@
           return;
         }
         status.innerHTML = '<span class="found">找到了 ✓</span> 正在值班的那台已经准备好';
-        directEnter.href = origin(name, lastTarget === 'atlas' ? 3001 : 3000)
-          + '/' + (lastServer === 'cn' ? '?server=cn' : '');
+        directEnter.href = origin(name, lastTarget === 'atlas' ? 3001 : 3000) + '/';
         directEnter.removeAttribute('aria-disabled');
       });
     }
@@ -512,8 +508,9 @@
   status.innerHTML = '正在为你找现在能打开的那台机器<span class="dots"></span>';
 
   var wantAtlas = params.get('to') === 'atlas';
-  remember(wantAtlas ? 'atlas' : 'home', params.get('server'));
+  remember(wantAtlas ? 'atlas' : 'home');
   params.delete('to');
+  params.delete('server'); // 旧 ?server=cn 落国际服对应站，不透传
   var query = params.toString() ? '?' + params.toString() : '';
   // 深链路径透传（404.html 承接）；根路径不带尾巴。
   var path = location.pathname && location.pathname !== '/' ? location.pathname : '/';
@@ -523,8 +520,8 @@
   var enterBtn = document.getElementById('enter');
   var atlasBtn = document.getElementById('atlas');
   var backupBtn = document.getElementById('backup');
-  // 手动按钮与自动跳转同一口径透传 query/hash（如 ?to=atlas&server=cn
-  // 的 server=cn、订阅 hash），探测失败时手点也不丢参数。
+  // 手动按钮与自动跳转同一口径透传 query/hash（如订阅 hash），
+  // 探测失败时手点也不丢参数；旧 server 参数已在上面剥掉。
   var atlasSuffix = '/' + query + location.hash;
   function fillButtons(name) {
     enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' + query + location.hash : suffix);
