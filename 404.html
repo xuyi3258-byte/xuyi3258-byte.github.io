@@ -45,7 +45,7 @@
   <p id="status">正在为你找现在能打开的那台机器…</p>
   <a class="btn primary" id="enter" href="https://sky.yunhai.workers.dev/">进入云海小站</a>
   <a class="btn ghost" id="atlas" href="https://sky.yunhai.workers.dev/">打开礼包图鉴</a>
-  <a class="btn ghost" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
+  <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
 </main>
 <script>
 (function () {
@@ -69,10 +69,17 @@
 
   var enterBtn = document.getElementById('enter');
   var atlasBtn = document.getElementById('atlas');
+  var backupBtn = document.getElementById('backup');
   var status = document.getElementById('status');
-  // 按钮先按轮班表填好，探测只用来纠偏（顶班/提前交班时值班机可能不是轮班表那台）。
-  enterBtn.href = origin(duty, 3000) + (wantAtlas ? '/' : suffix);
-  atlasBtn.href = origin(duty, 3001) + '/';
+  // 手动按钮与自动跳转同一口径透传 query/hash，探测失败手点不丢参数。
+  var atlasSuffix = '/' + query + location.hash;
+  function fillButtons(name) {
+    enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' + query + location.hash : suffix);
+    atlasBtn.href = origin(name, 3001) + atlasSuffix;
+    backupBtn.href = 'https://sky.yunhai.workers.dev'
+      + (wantAtlas ? atlasSuffix : suffix);
+  }
+  fillButtons(duty);
 
   function probe(name) {
     // 只探一次、带超时。探休息机回平台 503 且不会把它叫醒。
@@ -84,8 +91,7 @@
   }
 
   function go(name) {
-    enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' : suffix);
-    atlasBtn.href = origin(name, 3001) + '/';
+    fillButtons(name);
     status.textContent = '找到了，正在打开…';
     location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
   }

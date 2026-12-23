@@ -1,0 +1,27 @@
+{
+ "name": "云海礼包图鉴",
+ "short_name": "礼包图鉴",
+ "description": "光遇全量物品图鉴与清单算总价。每次打开自动找到正在值班的机器。",
+ "id": "./?to=atlas",
+ "start_url": "./?to=atlas",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "zh-CN",
+ "theme_color": "#0f1b2d",
+ "background_color": "#0f1b2d",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

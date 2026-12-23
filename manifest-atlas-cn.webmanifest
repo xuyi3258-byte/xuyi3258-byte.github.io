@@ -1,0 +1,27 @@
+{
+ "name": "云海国服礼包账本",
+ "short_name": "国服账本",
+ "description": "勾一勾算国服礼包总投入，查人民币价与返场提醒。每次打开自动找到正在值班的机器。",
+ "id": "./?to=atlas&server=cn",
+ "start_url": "./?to=atlas&server=cn",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "zh-CN",
+ "theme_color": "#3a1408",
+ "background_color": "#3a1408",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

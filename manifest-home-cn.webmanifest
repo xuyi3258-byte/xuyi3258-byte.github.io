@@ -1,0 +1,27 @@
+{
+ "name": "云海国服复刻主场",
+ "short_name": "复刻主场",
+ "description": "光遇国服复刻倒计时、久未榜与订阅提醒。每次打开自动找到正在值班的机器。",
+ "id": "./?server=cn",
+ "start_url": "./?server=cn",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "zh-CN",
+ "theme_color": "#0f3d3a",
+ "background_color": "#0f3d3a",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

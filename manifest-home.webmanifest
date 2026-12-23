@@ -1,0 +1,27 @@
+{
+ "name": "云海小站",
+ "short_name": "云海小站",
+ "description": "Sky 身高穿戴、漂流瓶与复刻提醒。每次打开自动找到正在值班的机器。",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "lang": "zh-CN",
+ "theme_color": "#1d2b52",
+ "background_color": "#1d2b52",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

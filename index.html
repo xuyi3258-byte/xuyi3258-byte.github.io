@@ -4,6 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1d2b52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="云海小站">
+<link rel="manifest" id="manifest-link" href="manifest-home.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/png">
+<script>
+/* 添加到桌面：?install=home|home-cn|atlas|atlas-cn 选对应 manifest，
+   快捷方式永远指向本入口域名，每次打开再自动找值班机，
+   不会钉死在某一台会休息的机器上。 */
+(function () {
+  var kind = new URLSearchParams(location.search).get('install');
+  var names = {
+    'home': ['manifest-home.webmanifest', '云海小站'],
+    'home-cn': ['manifest-home-cn.webmanifest', '复刻主场'],
+    'atlas': ['manifest-atlas.webmanifest', '礼包图鉴'],
+    'atlas-cn': ['manifest-atlas-cn.webmanifest', '国服账本']
+  };
+  if (names[kind]) {
+    document.getElementById('manifest-link').href = names[kind][0];
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[kind][1];
+    document.title = names[kind][1] + ' · 添加到桌面';
+  }
+})();
+</script>
 <title>云海小站 · 正在为你打开</title>
 <style>
   :root { color-scheme: light dark; }
@@ -37,6 +64,10 @@
   #status { font-size: 14px; min-height: 1.4em; margin: 0 0 6px; }
   .reassure { font-size: 13.5px; line-height: 1.7; text-align: left; margin: 14px 0 4px;
     background: rgba(245,158,11,.10); border-radius: 12px; padding: 10px 14px; }
+  .steps { text-align: left; font-size: 15px; line-height: 1.75; margin: 12px 0; padding-left: 22px; }
+  .warn { font-size: 14px; line-height: 1.7; text-align: left; margin: 12px 0;
+    background: rgba(220,60,40,.10); border-radius: 12px; padding: 10px 14px; }
+  .small-link { display: inline-block; margin-top: 12px; font-size: 14px; color: inherit; opacity: .85; }
 </style>
 </head>
 <body>
@@ -48,7 +79,23 @@
   <p class="reassure">💡 为什么会跳转？云海小站是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会自动把你转到正在值班的那台，这是正常现象，不用担心。<br>本站没有病毒、没有后门，不会要你的账号密码，也不会让你下载任何东西。稍等几秒，就会自动进入。</p>
   <a class="btn primary" id="enter" href="https://sky.yunhai.workers.dev/">进入云海小站</a>
   <a class="btn ghost" id="atlas" href="https://sky.yunhai.workers.dev/">打开礼包图鉴</a>
-  <a class="btn ghost" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
+  <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
+  <a class="small-link" id="install-link" href="?install=home">📌 添加到桌面（以后点图标就能开）</a>
+</main>
+<main class="card" id="install-card" hidden>
+  <div class="moon" aria-hidden="true">📌</div>
+  <h1 id="install-title">添加到桌面</h1>
+  <p class="sub" id="install-sub">把入口图标放到桌面，以后点图标就能开。</p>
+  <div class="warn">⚠️ 不要收藏进站后的地址：那是某一台机器的直达地址，机器轮班休息时就打不开。从这一页添加到桌面，图标永远指向入口，每次打开都会自动找到正在值班的那台。</div>
+  <ol class="steps">
+    <li><strong>安卓 Chrome</strong>：点下面「添加到桌面」按钮；没出现按钮就点浏览器菜单 ⋮ →「添加到主屏幕」。</li>
+    <li><strong>iPhone Safari</strong>：点底部「分享」→「添加到主屏幕」。</li>
+    <li>添加好后，点下面「我已添加，进入」。</li>
+  </ol>
+  <button class="btn primary" id="install-btn" type="button" hidden>添加到桌面</button>
+  <button class="btn ghost" id="install-enter" type="button">我已添加，进入</button>
+  <button class="btn ghost" id="install-copy" type="button">复制入口链接</button>
+  <p id="install-status" class="sub" style="margin:8px 0 0"></p>
 </main>
 <script>
 (function () {
@@ -57,7 +104,73 @@
   function dutyName(now) { return Math.floor(now / 10800000) % 2 === 0 ? 'host' : 'standby'; }
   function origin(name, port) { return 'https://' + port + '-' + IDS[name] + '.instabox.tech'; }
 
+  /* 注册入口 SW：让入口满足添加到桌面条件；只缓存入口外壳。 */
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+
   var params = new URLSearchParams(location.search);
+  /* 添加到桌面模式：?install=home|home-cn|atlas|atlas-cn。
+     引导页不自动跳转（跳太快没法添加）；从桌面图标打开时
+     （standalone，或已点过「我已添加」）直接按目标进站。 */
+  var INSTALL_TARGETS = {
+    'home': { atlas: false, server: null, title: '云海小站' },
+    'home-cn': { atlas: false, server: 'cn', title: '云海国服复刻主场' },
+    'atlas': { atlas: true, server: null, title: '云海礼包图鉴' },
+    'atlas-cn': { atlas: true, server: 'cn', title: '云海国服礼包账本' }
+  };
+  var installKind = params.get('install');
+  var installTarget = INSTALL_TARGETS[installKind] || null;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+  var enteredBefore = false;
+  try { enteredBefore = localStorage.getItem('yh-entered-' + installKind) === '1'; } catch (e) {}
+  if (installTarget && !standalone && (!enteredBefore || params.get('guide') === '1')) {
+    document.querySelector('main.card').hidden = true;
+    var card = document.getElementById('install-card');
+    card.hidden = false;
+    document.getElementById('install-title').textContent = '把「' + installTarget.title + '」添加到桌面';
+    var deferred = null;
+    var installBtn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      deferred = event;
+      installBtn.hidden = false;
+    });
+    installBtn.addEventListener('click', function () {
+      if (!deferred) return;
+      var promptEvent = deferred;
+      deferred = null;
+      promptEvent.prompt();
+    });
+    document.getElementById('install-enter').addEventListener('click', function () {
+      try { localStorage.setItem('yh-entered-' + installKind, '1'); } catch (e) {}
+      var q = new URLSearchParams();
+      if (installTarget.atlas) q.set('to', 'atlas');
+      if (installTarget.server) q.set('server', installTarget.server);
+      location.replace(location.pathname + (q.toString() ? '?' + q.toString() : ''));
+    });
+    document.getElementById('install-copy').addEventListener('click', function () {
+      var url = location.origin + location.pathname + '?install=' + installKind;
+      var done = function () {
+        document.getElementById('install-status').textContent = '入口链接已复制：' + url;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, done);
+      } else { done(); }
+    });
+    return;
+  }
+  if (installTarget) {
+    // 从桌面图标打开：按目标改写参数，走下面正常找值班机流程。
+    params.delete('install');
+    params.delete('guide');
+    if (installTarget.atlas) params.set('to', 'atlas'); else params.delete('to');
+    if (installTarget.server) params.set('server', installTarget.server);
+  }
+
   var wantAtlas = params.get('to') === 'atlas';
   params.delete('to');
   var query = params.toString() ? '?' + params.toString() : '';
@@ -72,10 +185,24 @@
 
   var enterBtn = document.getElementById('enter');
   var atlasBtn = document.getElementById('atlas');
+  var backupBtn = document.getElementById('backup');
   var status = document.getElementById('status');
+  // 手动按钮与自动跳转同一口径透传 query/hash（如 ?to=atlas&server=cn
+  // 的 server=cn、订阅 hash），探测失败时手点也不丢参数。
+  var atlasSuffix = '/' + query + location.hash;
+  function fillButtons(name) {
+    enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' + query + location.hash : suffix);
+    atlasBtn.href = origin(name, 3001) + atlasSuffix;
+    backupBtn.href = 'https://sky.yunhai.workers.dev'
+      + (wantAtlas ? atlasSuffix : suffix);
+  }
   // 按钮先按轮班表填好，探测只用来纠偏（顶班/提前交班时值班机可能不是轮班表那台）。
-  enterBtn.href = origin(duty, 3000) + (wantAtlas ? '/' : suffix);
-  atlasBtn.href = origin(duty, 3001) + '/';
+  fillButtons(duty);
+  // 「添加到桌面」指向与当前目标对应的 install 页，图标永远走入口。
+  var installKindForPage = wantAtlas
+    ? (params.get('server') === 'cn' ? 'atlas-cn' : 'atlas')
+    : (params.get('server') === 'cn' ? 'home-cn' : 'home');
+  document.getElementById('install-link').href = '?install=' + installKindForPage;
 
   function probe(name) {
     // 只探一次、带超时。探休息机回平台 503 且不会把它叫醒。
@@ -87,8 +214,7 @@
   }
 
   function go(name) {
-    enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' : suffix);
-    atlasBtn.href = origin(name, 3001) + '/';
+    fillButtons(name);
     status.textContent = '找到了，正在打开…';
     location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
   }
