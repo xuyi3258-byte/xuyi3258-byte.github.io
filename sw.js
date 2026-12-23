@@ -4,7 +4,7 @@
    cache:'no-store' 绕过 GitHub Pages 的 HTTP 缓存（max-age=600），
    绝不让旧入口挡住新版（曾出现首访旧版上下布局、刷新才变新版）；
    不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v10';
+const CACHE = 'yunhai-entrance-v11';
 const SHELL = [
   './',
   './index.html',
@@ -13,6 +13,9 @@ const SHELL = [
   './manifest-atlas.webmanifest',
   './icon.svg',
   './icon-global.svg',
+  './cat-192.svg',
+  './cat-512.svg',
+  './cat-maskable.svg',
   './bg.svg',
 ];
 self.addEventListener('install', (event) => {

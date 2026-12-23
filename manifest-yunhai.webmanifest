@@ -1,1 +1,33 @@
-{"background_color":"#0a1730","description":"云海小站与礼包图鉴入口。每次打开先找到正在值班的机器，再选直接进入或创建快捷方式。国际服专用。","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"id":"./?start=search","lang":"zh-CN","name":"云海","orientation":"portrait","scope":"./","short_name":"云海","start_url":"./?start=search","theme_color":"#0a1730"}
+{
+ "background_color": "#0a1730",
+ "description": "云海小站与礼包图鉴入口。每次打开先找到正在值班的机器，再选直接进入或创建快捷方式。国际服专用。",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "cat-192.svg",
+   "sizes": "192x192",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "cat-512.svg",
+   "sizes": "512x512",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "cat-maskable.svg",
+   "sizes": "512x512",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./?start=search",
+ "lang": "zh-CN",
+ "name": "云海",
+ "orientation": "portrait",
+ "scope": "./",
+ "short_name": "云海",
+ "start_url": "./?start=search",
+ "theme_color": "#0a1730"
+}

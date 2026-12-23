@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="云海">
 <link rel="manifest" id="manifest-link" href="manifest-yunhai.webmanifest">
-<link rel="apple-touch-icon" href="icon.svg">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="cat-192.svg">
+<link rel="icon" href="cat-192.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="bg.svg">
 <script>
 /* 添加到桌面：统一快捷方式叫「云海」，指向本入口的寻找页
@@ -57,20 +57,76 @@
   .card > section, .card > .warn, .card > .steps { width: 100%; }
   #options-actions, #transit-actions { order: 1; } .why { order: 2; }
   .logo {
-    width: 56px; height: 56px; margin: 0 auto 4px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.5), rgba(255,255,255,.10) 62%);
+    width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 50%;
+    overflow: hidden; flex: none;
     border: 1px solid rgba(255,255,255,.45);
-    box-shadow: 0 8px 24px rgba(4,12,28,.35), 0 0 34px rgba(255,233,184,.45), inset 0 1px 0 rgba(255,255,255,.6);
+    box-shadow: 0 8px 24px rgba(4,12,28,.35), 0 0 30px rgba(140,220,245,.35);
+    animation: logoFloat 4s ease-in-out infinite;
+    will-change: transform;
   }
-  /* 寻找中：月亮 logo 呼吸发光，与原中转页同一套夜空语言 */
-  .logo.searching { animation: logoPulse 1.7s ease-in-out infinite; }
-  @keyframes logoPulse {
-    0%, 100% { box-shadow: 0 10px 26px rgba(4,12,28,.35), inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 rgba(255,233,184,0); }
-    50% { box-shadow: 0 10px 26px rgba(4,12,28,.35), inset 0 1px 0 rgba(255,255,255,.6), 0 0 34px rgba(255,233,184,.55); }
+  .logo img { width: 100%; height: 100%; display: block; object-fit: cover; transform: scale(1.42) translateY(3%); }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  /* 寻找中：白猫图标光晕呼吸，提示正在找 */
+  .logo.searching { animation: logoFloat 4s ease-in-out infinite, logoGlow 1.7s ease-in-out infinite; }
+  @keyframes logoGlow {
+    0%, 100% { box-shadow: 0 8px 24px rgba(4,12,28,.35), 0 0 12px rgba(255,233,184,.25); }
+    50% { box-shadow: 0 8px 24px rgba(4,12,28,.35), 0 0 40px rgba(255,233,184,.65); }
+  }
+  /* 星点闪烁层：少量 CSS 星点，两层不同节奏，只动 opacity */
+  .fx-stars, .fx-stars::before, .fx-stars::after {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  }
+  .fx-stars {
+    background:
+      radial-gradient(1.6px 1.6px at 12% 14%, rgba(255,255,255,.95), transparent 60%),
+      radial-gradient(1.2px 1.2px at 30% 8%, rgba(255,255,255,.8), transparent 60%),
+      radial-gradient(1.8px 1.8px at 68% 18%, rgba(255,243,205,.95), transparent 60%),
+      radial-gradient(1.2px 1.2px at 86% 10%, rgba(255,255,255,.85), transparent 60%),
+      radial-gradient(1.4px 1.4px at 48% 26%, rgba(255,255,255,.75), transparent 60%),
+      radial-gradient(1.2px 1.2px at 8% 38%, rgba(255,255,255,.7), transparent 60%),
+      radial-gradient(1.5px 1.5px at 92% 34%, rgba(255,255,255,.8), transparent 60%);
+    animation: twinkle 3.2s ease-in-out infinite;
+  }
+  .fx-stars::before {
+    content: "";
+    background:
+      radial-gradient(1.3px 1.3px at 20% 24%, rgba(255,255,255,.9), transparent 60%),
+      radial-gradient(1.7px 1.7px at 56% 12%, rgba(255,255,255,.9), transparent 60%),
+      radial-gradient(1.2px 1.2px at 78% 28%, rgba(255,243,205,.85), transparent 60%),
+      radial-gradient(1.4px 1.4px at 38% 40%, rgba(255,255,255,.65), transparent 60%),
+      radial-gradient(1.2px 1.2px at 64% 44%, rgba(255,255,255,.6), transparent 60%);
+    animation: twinkle 4.6s ease-in-out -1.8s infinite;
+  }
+  .fx-stars::after {
+    content: "";
+    background:
+      radial-gradient(2px 2px at 44% 16%, rgba(255,246,214,.95), transparent 60%),
+      radial-gradient(1.4px 1.4px at 16% 50%, rgba(255,255,255,.6), transparent 60%),
+      radial-gradient(1.6px 1.6px at 84% 48%, rgba(255,255,255,.7), transparent 60%);
+    animation: twinkle 5.8s ease-in-out -3s infinite;
+  }
+  @keyframes twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  /* 底部云雾慢漂：半透明渐变层缓慢往返，只动 transform */
+  .fx-mist {
+    position: fixed; left: -25%; right: -25%; bottom: -6vh; height: 34vh; z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(46% 62% at 28% 88%, rgba(220,242,250,.20), transparent 70%),
+      radial-gradient(52% 68% at 72% 92%, rgba(220,242,250,.16), transparent 70%),
+      linear-gradient(180deg, transparent, rgba(200,232,246,.10));
+    animation: mistDrift 16s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes mistDrift {
+    from { transform: translateX(-2.5%); }
+    to { transform: translateX(2.5%); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .logo.searching { animation: none; }
+    .logo, .logo.searching, .fx-stars, .fx-stars::before, .fx-stars::after, .fx-mist,
+    .primary, #shortcut-panel:not([hidden]) { animation: none !important; }
     .dots::after { animation: none; content: "…"; }
   }
   h1 { font-size: 28px; letter-spacing: .14em; padding-left: .14em; margin: 14px 0 8px; font-weight: 700; text-shadow: 0 2px 14px rgba(3,10,24,.65); }
@@ -83,7 +139,7 @@
     transition: transform .12s ease, box-shadow .12s ease, filter .12s ease, opacity .2s ease;
   }
   .btn { text-shadow: 0 1px 2px rgba(0,0,0,.28); }
-  .btn:active { transform: translateY(1px) scale(.99); filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px) scale(.98); filter: brightness(1.06); }
   .btn svg { flex: none; }
   .btn .b-main { font-size: 16.5px; font-weight: 700; line-height: 1.35; }
   .btn .b-sub { font-size: 12.5px; font-weight: 500; line-height: 1.35; opacity: .9; }
@@ -92,6 +148,11 @@
     background: linear-gradient(160deg, #f7dcab, #F3D08E);
     box-shadow: 0 10px 26px rgba(243,208,142,.28), inset 0 1px 0 rgba(255,255,255,.7);
     color: #1A1D2E; text-shadow: none;
+    animation: btnGlow 3.6s ease-in-out infinite;
+  }
+  @keyframes btnGlow {
+    0%, 100% { box-shadow: 0 10px 26px rgba(243,208,142,.22), inset 0 1px 0 rgba(255,255,255,.7); }
+    50% { box-shadow: 0 10px 34px rgba(243,208,142,.48), inset 0 1px 0 rgba(255,255,255,.7); }
   }
   .ghost {
     background: rgba(255,255,255,.05); color: #f4f9fd;
@@ -153,22 +214,25 @@
   #direct-enter { min-height: 56px; margin-top: 14px; font-size: 17px; }
   #create-shortcut { flex-direction: column; gap: 0; min-height: 54px; }
   #shortcut-panel { margin-top: 6px; text-align: center; }
+  #shortcut-panel:not([hidden]) { animation: panelIn .35s ease both; }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   #shortcut-panel .warn { margin-top: 10px; }
   #shortcut-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 
   /* ===== 旧单目标引导页：同套夜空背景（旧链接保留） ===== */
-  #install-card .logo { width: 60px; height: 60px; }
+  #install-card .logo { width: 64px; height: 64px; }
   #install-card h1 { font-size: 22px; line-height: 1.5; letter-spacing: .04em; padding-left: .04em; }
   #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 </style>
 </head>
 <body>
+<div class="fx-stars" aria-hidden="true"></div>
+<div class="fx-mist" aria-hidden="true"></div>
 <main class="card" id="main-card">
-  <div class="logo" id="main-logo" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <path d="M33.5 6.5a15 15 0 1 0 8 19.6A17.5 17.5 0 0 1 33.5 6.5Z" fill="#ffe9b8"/>
-      <path d="M10 38.5a5.5 5.5 0 0 1 .9-10.9 7 7 0 0 1 13.4 1.6A4.8 4.8 0 0 1 23 38.5Z" fill="rgba(255,255,255,.92)"/>
-      <path d="M40 12l.9 2.3L43.2 15l-2.3.9L40 18.2l-.9-2.3L36.8 15l2.3-.7Z" fill="#fff"/>
-    </svg></div>
+  <div class="logo" id="main-logo" aria-hidden="true"><img src="cat-192.svg" alt="" width="64" height="64"></div>
   <h1 id="main-title">云海小站</h1>
   <p class="sub" id="main-sub">身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴</p>
   <p id="status" role="status"><span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span></p>
@@ -211,7 +275,7 @@
   </section>
 </main>
 <main class="card" id="install-card" hidden>
-  <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffe9b8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6M10 3.5v5.2L5.8 13a1.6 1.6 0 0 0 1.3 2.5h9.8a1.6 1.6 0 0 0 1.3-2.5L14 8.7V3.5"/><path d="M12 15.5v5"/></svg></div>
+  <div class="logo" aria-hidden="true"><img src="cat-192.svg" alt="" width="64" height="64"></div>
   <h1 id="install-title">添加到桌面</h1>
   <p class="sub" id="install-sub">把入口图标放到桌面，以后点图标就能开。</p>
   <div class="warn">不要收藏进站后的地址：那是某一台机器的直达地址，机器轮班休息时就打不开。从这一页添加到桌面，图标永远指向入口，每次打开都会自动找到正在值班的那台。</div>
