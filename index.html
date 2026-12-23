@@ -42,8 +42,8 @@
   body {
     margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
     font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    color: #f4f9fd; padding: 40px 20px 24px; position: relative; overflow-x: hidden;
-    background: linear-gradient(180deg, #050f26 0%, #0a1e40 26%, #123a5e 48%, #1d5a72 64%, #7a5c50 84%, #b07a52 100%);
+    color: #f4f9fd; padding: 28px 20px 20px; position: relative; overflow-x: hidden;
+    background: linear-gradient(180deg, #0B1224 0%, #192442 46%, #2F3A60 78%, #4a4468 100%);
     background-attachment: fixed;
   }
   /* 光遇夜空背景：大月亮/光翼/菱形光/神殿剪影/云海（内联 SVG，固定铺满） */
@@ -51,11 +51,12 @@
   .card {
     position: relative; z-index: 2; width: 100%; max-width: 420px; text-align: center;
     display: flex; flex-direction: column; align-items: center;
-    min-height: calc(100vh - 64px); min-height: calc(100svh - 64px);
+    min-height: calc(100vh - 48px); min-height: calc(100svh - 48px);
   }
   .card > section, .card > .warn, .card > .steps { width: 100%; }
+  #options-actions, #transit-actions { order: 1; } .why { order: 2; }
   .logo {
-    width: 68px; height: 68px; margin: 0 auto 4px; border-radius: 50%;
+    width: 56px; height: 56px; margin: 0 auto 4px; border-radius: 50%;
     display: grid; place-items: center;
     background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.5), rgba(255,255,255,.10) 62%);
     border: 1px solid rgba(255,255,255,.45);
@@ -71,8 +72,8 @@
     .logo.searching { animation: none; }
     .dots::after { animation: none; content: "…"; }
   }
-  h1 { font-size: 30px; letter-spacing: .14em; padding-left: .14em; margin: 14px 0 8px; font-weight: 700; text-shadow: 0 2px 14px rgba(3,10,24,.65); }
-  .sub { color: rgba(238,246,253,.95); font-size: 14.5px; margin: 0 0 20px; line-height: 1.7; text-shadow: 0 1px 10px rgba(3,10,24,.7); }
+  h1 { font-size: 28px; letter-spacing: .14em; padding-left: .14em; margin: 14px 0 8px; font-weight: 700; text-shadow: 0 2px 14px rgba(3,10,24,.65); }
+  .sub { color: rgba(238,246,253,.88); font-size: 13.5px; margin: 0 0 16px; letter-spacing: .02em; line-height: 1.7; text-shadow: 0 1px 10px rgba(3,10,24,.7); }
   .btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     width: 100%; min-height: 52px; padding: 13px 16px; margin: 10px 0;
@@ -87,68 +88,75 @@
   .btn .b-sub { font-size: 12.5px; font-weight: 500; line-height: 1.35; opacity: .9; }
   .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; filter: saturate(.55); }
   .primary {
-    background: linear-gradient(160deg, #f59e0b, #c2410c);
-    box-shadow: 0 12px 28px rgba(240,127,19,.5), inset 0 1px 0 rgba(255,255,255,.55);
-    color: #fff;
+    background: linear-gradient(160deg, #f7dcab, #F3D08E);
+    box-shadow: 0 10px 26px rgba(243,208,142,.28), inset 0 1px 0 rgba(255,255,255,.7);
+    color: #1A1D2E; text-shadow: none;
   }
   .ghost {
-    background: rgba(10,28,54,.5); color: #f4f9fd;
-    border: 1px solid rgba(255,255,255,.55);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: rgba(255,255,255,.05); color: #f4f9fd;
+    border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
   #status {
-    font-size: 15px; min-height: 1.4em; margin: 2px 0 8px; color: #ffe9c4;
-    padding: 9px 18px; border-radius: 999px; max-width: 100%;
-    background: rgba(8,24,48,.45); border: 1px solid rgba(255,233,184,.45);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 14px; min-height: 1.4em; margin: 2px 0 6px; color: rgba(244,249,253,.92);
+    padding: 7px 16px; border-radius: 999px; max-width: 100%;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
-  #status .found { color: #9be7b6; font-weight: 700; }
+  #status .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #f3d08e; animation: dotPulse 1.4s ease-in-out infinite; }
+  #status .dot.ok { background: #7ee2a8; box-shadow: 0 0 10px rgba(126,226,168,.8); animation: dotPulse 2.4s ease-in-out infinite; }
+  #status .dot.bad { background: #f0a3a3; animation: none; }
+  @keyframes dotPulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #status .dot { animation: none; } }
   .dots::after { content: ""; animation: dots 1.2s steps(1) infinite; }
   @keyframes dots {
     0% { content: ""; } 25% { content: "·"; } 50% { content: "··"; } 75% { content: "···"; }
   }
-  .reassure, .warn {
-    font-size: 13.5px; line-height: 1.75; text-align: left; margin: 14px 0 6px;
+  .warn {
+    font-size: 13.5px; line-height: 1.75; text-align: left; margin: 10px 0 6px;
     border-radius: 16px; padding: 12px 15px;
-    background: rgba(10,28,54,.42); border: 1px solid rgba(255,205,130,.4); color: #fdf1de;
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); color: rgba(244,249,253,.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
-  #reassure { margin-top: auto; width: 100%; }
-  .steps { text-align: left; font-size: 14.5px; line-height: 1.7; margin: 14px 0 6px; padding: 0; list-style: none; counter-reset: step; }
+  .why { width: 100%; margin-top: 14px; text-align: center; }
+  .why summary { cursor: pointer; font-size: 13px; color: rgba(238,246,253,.72); list-style: none; padding: 6px; }
+  .why summary::-webkit-details-marker { display: none; }
+  .why p { font-size: 13px; line-height: 1.75; text-align: left; margin: 4px 0 0; padding: 10px 14px;
+    border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    color: rgba(244,249,253,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .steps { text-align: left; font-size: 14px; line-height: 1.7; margin: 12px 0 6px; padding: 2px 14px; list-style: none; counter-reset: step;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
   .steps li {
-    counter-increment: step; position: relative; padding: 11px 12px 11px 50px; margin: 8px 0;
-    background: rgba(10,28,54,.45); border: 1px solid rgba(255,255,255,.28); border-radius: 14px;
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    counter-increment: step; position: relative; padding: 11px 2px 11px 38px; margin: 0;
   }
+  .steps li + li { border-top: 1px solid rgba(255,255,255,.08); }
   .steps li::before {
-    content: counter(step); position: absolute; left: 13px; top: 12px;
+    content: counter(step); position: absolute; left: 2px; top: 12px;
     width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
     font-size: 13px; font-weight: 700; color: #123;
-    background: linear-gradient(160deg, #ffe1a8, #ffb84d);
+    background: linear-gradient(160deg, #f7dcab, #F3D08E);
     box-shadow: 0 4px 10px rgba(0,0,0,.25);
   }
   .small-link {
-    display: inline-block; margin-top: 14px; font-size: 14px; color: #ffe3b3; text-decoration: none;
-    padding: 8px 16px; border-radius: 999px; background: rgba(8,24,48,.5);
-    border: 1px solid rgba(255,233,184,.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: inline-block; margin-top: 10px; font-size: 13.5px; color: rgba(243,208,142,.92);
+    text-decoration: underline; text-underline-offset: 3px; background: none; border: 0;
+    padding: 8px 10px; cursor: pointer; font-family: inherit;
   }
   .foot-note {
-    margin: 14px 0 0; font-size: 12.5px; line-height: 1.65; color: #fff; text-align: center;
-    padding: 8px 14px; border-radius: 14px; background: rgba(10,28,54,.55);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    margin: 16px 0 0; font-size: 12px; line-height: 1.65; color: rgba(238,246,253,.62); text-align: center;
   }
 
   /* ===== 找到后两选项：直接进入 / 创建桌面快捷方式 ===== */
-  #direct-enter { flex-direction: column; gap: 1px; min-height: 66px; margin-top: 16px; }
-  #create-shortcut { flex-direction: column; gap: 1px; min-height: 60px; }
+  #direct-enter { min-height: 56px; margin-top: 14px; font-size: 17px; }
+  #create-shortcut { flex-direction: column; gap: 0; min-height: 54px; }
   #shortcut-panel { margin-top: 6px; text-align: center; }
   #shortcut-panel .warn { margin-top: 10px; }
   #shortcut-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 
   /* ===== 旧单目标引导页：同套夜空背景（旧链接保留） ===== */
   #install-card .logo { width: 60px; height: 60px; }
-  #install-card.theme-global .primary { background: linear-gradient(160deg, #0284c7, #075985); box-shadow: 0 10px 24px rgba(3,105,161,.42), inset 0 1px 0 rgba(255,255,255,.55); }
   #install-card h1 { font-size: 22px; line-height: 1.5; letter-spacing: .04em; padding-left: .04em; }
   #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
 </style>
@@ -165,7 +173,7 @@
   <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></linearGradient>
 </defs>
 <!-- 极光 -->
-<path d="M-40 190 Q120 90 260 140 T440 96 L440 210 Q280 268 120 226 T-40 290Z" fill="url(#aurora)" style="filter:blur(22px)"/>
+<path opacity=".55" d="M-40 190 Q120 90 260 140 T440 96 L440 210 Q280 268 120 226 T-40 290Z" fill="url(#aurora)" style="filter:blur(22px)"/>
 <!-- 星光 -->
 <g fill="#fff">
  <circle cx="34" cy="52" r="2"/><circle cx="96" cy="96" r="1.5" opacity=".8"/><circle cx="150" cy="44" r="2.2"/>
@@ -174,21 +182,21 @@
  <circle cx="22" cy="252" r="1.6" opacity=".65"/><circle cx="300" cy="262" r="1.3" opacity=".6"/><circle cx="176" cy="128" r="1.3" opacity=".8"/>
 </g>
 <!-- 大月亮 -->
-<circle cx="322" cy="96" r="86" fill="url(#moonglow)"/>
-<circle cx="322" cy="96" r="34" fill="#ffedb8"/>
+<circle cx="322" cy="96" r="72" fill="url(#moonglow)" opacity=".8"/>
+<circle cx="322" cy="96" r="30" fill="#ffedb8" opacity=".92"/>
 <circle cx="310" cy="86" r="6" fill="#f3d894" opacity=".7"/><circle cx="334" cy="108" r="4.5" fill="#f3d894" opacity=".6"/>
 <!-- 光翼 -->
-<path d="M14 118 Q54 80 98 110 Q66 104 50 130 Q32 110 14 118Z" fill="rgba(255,233,184,.65)"/>
-<path d="M24 152 Q50 130 78 148 Q56 144 45 160 Q34 148 24 152Z" fill="rgba(255,233,184,.4)"/>
+<path d="M14 118 Q54 80 98 110 Q66 104 50 130 Q32 110 14 118Z" fill="rgba(255,233,184,.42)"/>
+<path d="M24 152 Q50 130 78 148 Q56 144 45 160 Q34 148 24 152Z" fill="rgba(255,233,184,.26)"/>
 <!-- 菱形光（光之翼碎片） -->
-<g fill="#ffe9b8">
+<g fill="#ffe9b8" opacity=".55">
  <path d="M58 300 l7 14 -7 14 -7-14Z"/><path d="M338 316 l6 12 -6 12 -6-12Z" opacity=".9"/>
  <path d="M112 238 l5 10 -5 10 -5-10Z" opacity=".85"/><path d="M286 224 l4.5 9 -4.5 9 -4.5-9Z" opacity=".8"/>
  <path d="M36 420 l5.5 11 -5.5 11 -5.5-11Z" opacity=".75"/><path d="M358 438 l5.5 11 -5.5 11 -5.5-11Z" opacity=".75"/>
 </g>
 <circle cx="58" cy="314" r="26" fill="url(#glow)"/><circle cx="338" cy="328" r="22" fill="url(#glow)"/>
 <!-- 远山神殿剪影：中间空档完整露出 -->
-<path d="M-10 560 L64 472 L126 522 L196 448 L268 520 L330 480 L400 548 L400 844 L-10 844Z" fill="url(#hill)" opacity=".9"/>
+<path d="M-10 560 L64 472 L126 522 L196 448 L268 520 L330 480 L400 548 L400 844 L-10 844Z" fill="url(#hill)" opacity=".72"/>
 <g fill="#0c2342">
  <rect x="168" y="428" width="54" height="34"/><path d="M160 430 L195 408 L230 430Z"/>
  <rect x="176" y="392" width="38" height="24"/><path d="M169 394 L195 375 L221 394Z"/>
@@ -206,13 +214,13 @@
 <circle cx="92" cy="540" r="24" fill="url(#glow)"/><circle cx="302" cy="550" r="22" fill="url(#glow)"/>
 <circle cx="92" cy="540" r="3.2" fill="#ffe9b8"/><circle cx="302" cy="550" r="3" fill="#ffe9b8"/>
 <!-- 层叠云海：下半屏 -->
-<g fill="rgba(214,232,248,.5)" style="filter:blur(10px)">
+<g fill="rgba(214,232,248,.34)" style="filter:blur(10px)">
  <ellipse cx="40" cy="690" rx="140" ry="42"/><ellipse cx="205" cy="678" rx="160" ry="46"/><ellipse cx="362" cy="688" rx="130" ry="40"/>
 </g>
-<g fill="rgba(255,238,218,.62)" style="filter:blur(11px)">
+<g fill="rgba(255,238,218,.4)" style="filter:blur(11px)">
  <ellipse cx="96" cy="738" rx="170" ry="46"/><ellipse cx="300" cy="734" rx="170" ry="48"/>
 </g>
-<g fill="rgba(255,255,255,.85)" style="filter:blur(12px)">
+<g fill="rgba(255,255,255,.55)" style="filter:blur(12px)">
  <ellipse cx="16" cy="816" rx="170" ry="46"/><ellipse cx="200" cy="828" rx="200" ry="50"/><ellipse cx="384" cy="814" rx="160" ry="44"/>
 </g>
 </svg>
@@ -222,16 +230,18 @@
       <path d="M10 38.5a5.5 5.5 0 0 1 .9-10.9 7 7 0 0 1 13.4 1.6A4.8 4.8 0 0 1 23 38.5Z" fill="rgba(255,255,255,.92)"/>
       <path d="M40 12l.9 2.3L43.2 15l-2.3.9L40 18.2l-.9-2.3L36.8 15l2.3-.7Z" fill="#fff"/>
     </svg></div>
-  <h1 id="main-title">云海</h1>
-  <p class="sub" id="main-sub">Sky 国际服身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面</p>
-  <p id="status" role="status">正在寻找值班机器<span class="dots"></span></p>
-  <p class="reassure" id="reassure">为什么要先找机器？云海是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会先找到正在值班的那台，找到后停下来让你选，不会直接跳走。<br>本站没有病毒、没有后门，不会要你的账号密码，也不会让你下载任何东西。</p>
+  <h1 id="main-title">云海小站</h1>
+  <p class="sub" id="main-sub">身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴</p>
+  <p id="status" role="status"><span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span></p>
+  <details class="why" id="why">
+    <summary>▸ 为什么打开时要先检测线路？</summary>
+    <p id="reassure">云海是免费的粉丝小站，靠两台免费机器轮班休息省钱。你打开的这台可能正在休息，所以先找到正在值班的那台，找到后停下来让你选，不会直接跳走。</p>
+  </details>
 
   <!-- 寻找页两选项：找到前置灰，找到后亮起 -->
   <section id="options-actions" hidden>
     <a class="btn primary" id="direct-enter" href="#" aria-disabled="true">
-      <span class="b-main">直接进入 →</span>
-      <span class="b-sub" id="direct-sub">进云海小站</span>
+      <span class="b-main">进入云海小站 →</span>
     </a>
     <button class="btn ghost" id="retry-btn" type="button" hidden>再找一次</button>
     <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/" hidden>备用入口（打开慢时用）</a>
@@ -247,10 +257,10 @@
         <li><strong>微信里打开的</strong>：微信里不能添加到桌面，先点右上角用浏览器打开这一页，再按上面添加。</li>
       </ol>
       <button class="btn primary" id="shortcut-install-btn" type="button" hidden>添加到桌面</button>
-      <button class="btn ghost" id="shortcut-copy" type="button">复制寻找页链接</button>
+      <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note">云海小站与礼包图鉴都是国际服，进站就能用。</p>
+    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服</p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
@@ -274,7 +284,7 @@
   <button class="btn primary" id="install-btn" type="button" hidden>添加到桌面</button>
   <button class="btn ghost" id="install-enter" type="button">我已添加，进入</button>
   <button class="btn ghost" id="install-direct" type="button">都不添加，直接进入（自动找值班机）</button>
-  <button class="btn ghost" id="install-copy" type="button">复制入口链接</button>
+  <button class="small-link" id="install-copy" type="button">复制入口链接</button>
   <p id="install-status" class="sub"></p>
 </main>
 <script>
@@ -433,12 +443,11 @@
     document.getElementById('options-actions').hidden = false;
     logo.classList.add('searching');
     var directEnter = document.getElementById('direct-enter');
-    var directSub = document.getElementById('direct-sub');
     var retryBtn = document.getElementById('retry-btn');
     var optionsBackup = document.getElementById('options-backup');
     remember(null);
     var lastTarget = recall('yh-last-target') === 'atlas' ? 'atlas' : 'home';
-    directSub.textContent = '进' + (lastTarget === 'atlas' ? '礼包图鉴' : '云海小站');
+    /* 主按钮文案统一「进入云海小站」，落点仍回上次去的站 */
 
     /* 创建桌面快捷方式：安卓弹安装框（浏览器决定是否给），
        iPhone/微信走步骤说明；图标指向寻找页。 */
@@ -474,7 +483,7 @@
 
     function searching() {
       logo.classList.add('searching');
-      status.innerHTML = '正在寻找值班机器<span class="dots"></span>';
+      status.innerHTML = '<span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span>';
       directEnter.hidden = false;
       directEnter.setAttribute('aria-disabled', 'true');
       retryBtn.hidden = true;
@@ -482,13 +491,13 @@
       findMachine().then(function (name) {
         logo.classList.remove('searching');
         if (!name) {
-          status.textContent = '两台机器都在休息，稍等几分钟再找一次。';
+          status.innerHTML = '<span class="dot bad"></span><span>两台机器都在休息，稍等几分钟再找一次。</span>';
           directEnter.hidden = true;
           retryBtn.hidden = false;
           optionsBackup.hidden = false;
           return;
         }
-        status.innerHTML = '<span class="found">找到了 ✓</span> 正在值班的那台已经准备好';
+        status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
         directEnter.href = origin(name, lastTarget === 'atlas' ? 3001 : 3000) + '/';
         directEnter.removeAttribute('aria-disabled');
       });
@@ -501,11 +510,11 @@
   /* 深链中转：寻找完自动进入，页面与原中转页一致。 */
   document.title = '云海小站 · 正在为你打开';
   document.getElementById('main-title').textContent = '云海小站';
-  document.getElementById('main-sub').innerHTML = 'Sky 国际服身高测量 · 漂流瓶 · 复刻提醒<br>礼包图鉴也在里面';
-  document.getElementById('reassure').innerHTML = '为什么会跳转？云海小站是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会自动把你转到正在值班的那台，这是正常现象，不用担心。<br>本站没有病毒、没有后门，不会要你的账号密码，也不会让你下载任何东西。稍等几秒，就会自动进入。';
+  document.getElementById('main-sub').textContent = '身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴';
+  document.getElementById('reassure').textContent = '云海小站是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会自动把你转到正在值班的那台，这是正常现象。稍等几秒，就会自动进入。';
   document.getElementById('transit-actions').hidden = false;
   logo.classList.add('searching');
-  status.innerHTML = '正在为你找现在能打开的那台机器<span class="dots"></span>';
+  status.innerHTML = '<span class="dot"></span><span>正在为你找现在能打开的那台机器<span class="dots"></span></span>';
 
   var wantAtlas = params.get('to') === 'atlas';
   remember(wantAtlas ? 'atlas' : 'home');
@@ -535,11 +544,11 @@
   findMachine().then(function (name) {
     logo.classList.remove('searching');
     if (!name) {
-      status.textContent = '两台机器都在休息，稍等几分钟再点下面的按钮，或用备用入口。';
+      status.innerHTML = '<span class="dot bad"></span><span>两台机器都在休息，稍等几分钟再点下面的按钮，或用备用入口。</span>';
       return;
     }
     fillButtons(name);
-    status.textContent = '找到了，正在打开…';
+    status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，正在打开…</span>';
     location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
   });
 })();
