@@ -12,6 +12,7 @@
 <link rel="manifest" id="manifest-link" href="manifest-yunhai.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="bg.svg">
 <script>
 /* 添加到桌面：统一快捷方式叫「云海」，指向本入口的寻找页
    （manifest-yunhai，start_url 带 start=search），每次打开先找
@@ -43,11 +44,11 @@
     margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
     font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     color: #f4f9fd; padding: 28px 20px 20px; position: relative; overflow-x: hidden;
-    background: linear-gradient(180deg, #0B1224 0%, #192442 46%, #2F3A60 78%, #4a4468 100%);
-    background-attachment: fixed;
+    /* 深青神殿背景图原图直出（图本身够暗，不加蒙版）；渐变作加载前兜底 */
+    background:
+      url("bg.svg") center / cover no-repeat fixed,
+      linear-gradient(180deg, #04263a 0%, #0a3d57 46%, #14506e 78%, #2a6a86 100%);
   }
-  /* 光遇夜空背景：大月亮/光翼/菱形光/神殿剪影/云海（内联 SVG，固定铺满） */
-  .scene { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   .card {
     position: relative; z-index: 2; width: 100%; max-width: 420px; text-align: center;
     display: flex; flex-direction: column; align-items: center;
@@ -120,7 +121,7 @@
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
   .why { width: 100%; margin-top: 14px; text-align: center; }
-  .why summary { cursor: pointer; font-size: 13px; color: rgba(238,246,253,.72); list-style: none; padding: 6px; }
+  .why summary { cursor: pointer; font-size: 13px; color: rgba(238,246,253,.85); text-shadow: 0 1px 8px rgba(2,20,32,.8); list-style: none; padding: 6px; }
   .why summary::-webkit-details-marker { display: none; }
   .why p { font-size: 13px; line-height: 1.75; text-align: left; margin: 4px 0 0; padding: 10px 14px;
     border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
@@ -141,11 +142,11 @@
   }
   .small-link {
     display: inline-block; margin-top: 10px; font-size: 13.5px; color: rgba(243,208,142,.92);
-    text-decoration: underline; text-underline-offset: 3px; background: none; border: 0;
+    text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(2,20,32,.8); background: none; border: 0;
     padding: 8px 10px; cursor: pointer; font-family: inherit;
   }
   .foot-note {
-    margin: 16px 0 0; font-size: 12px; line-height: 1.65; color: rgba(238,246,253,.62); text-align: center;
+    margin: 16px 0 0; font-size: 12px; line-height: 1.65; color: rgba(238,246,253,.78); text-shadow: 0 1px 8px rgba(2,20,32,.85); text-align: center;
   }
 
   /* ===== 找到后两选项：直接进入 / 创建桌面快捷方式 ===== */
@@ -162,68 +163,6 @@
 </style>
 </head>
 <body>
-<svg class="scene" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<defs>
- <radialGradient id="moonglow"><stop offset="0" stop-color="#ffedb8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
- <radialGradient id="glow"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient>
- <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3c5f"/><stop offset="1" stop-color="#0a1e38"/></linearGradient>
- <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0" stop-color="#5eead4" stop-opacity="0"/><stop offset=".35" stop-color="#5eead4" stop-opacity=".4"/>
-  <stop offset=".6" stop-color="#7dd3fc" stop-opacity=".32"/><stop offset=".85" stop-color="#fbbf24" stop-opacity=".25"/>
-  <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></linearGradient>
-</defs>
-<!-- 极光 -->
-<path opacity=".55" d="M-40 190 Q120 90 260 140 T440 96 L440 210 Q280 268 120 226 T-40 290Z" fill="url(#aurora)" style="filter:blur(22px)"/>
-<!-- 星光 -->
-<g fill="#fff">
- <circle cx="34" cy="52" r="2"/><circle cx="96" cy="96" r="1.5" opacity=".8"/><circle cx="150" cy="44" r="2.2"/>
- <circle cx="210" cy="84" r="1.4" opacity=".75"/><circle cx="262" cy="38" r="1.8"/><circle cx="52" cy="150" r="1.4" opacity=".8"/>
- <circle cx="128" cy="178" r="1.6" opacity=".7"/><circle cx="330" cy="150" r="1.5" opacity=".85"/><circle cx="368" cy="220" r="1.8" opacity=".7"/>
- <circle cx="22" cy="252" r="1.6" opacity=".65"/><circle cx="300" cy="262" r="1.3" opacity=".6"/><circle cx="176" cy="128" r="1.3" opacity=".8"/>
-</g>
-<!-- 大月亮 -->
-<circle cx="322" cy="96" r="72" fill="url(#moonglow)" opacity=".8"/>
-<circle cx="322" cy="96" r="30" fill="#ffedb8" opacity=".92"/>
-<circle cx="310" cy="86" r="6" fill="#f3d894" opacity=".7"/><circle cx="334" cy="108" r="4.5" fill="#f3d894" opacity=".6"/>
-<!-- 光翼 -->
-<path d="M14 118 Q54 80 98 110 Q66 104 50 130 Q32 110 14 118Z" fill="rgba(255,233,184,.42)"/>
-<path d="M24 152 Q50 130 78 148 Q56 144 45 160 Q34 148 24 152Z" fill="rgba(255,233,184,.26)"/>
-<!-- 菱形光（光之翼碎片） -->
-<g fill="#ffe9b8" opacity=".55">
- <path d="M58 300 l7 14 -7 14 -7-14Z"/><path d="M338 316 l6 12 -6 12 -6-12Z" opacity=".9"/>
- <path d="M112 238 l5 10 -5 10 -5-10Z" opacity=".85"/><path d="M286 224 l4.5 9 -4.5 9 -4.5-9Z" opacity=".8"/>
- <path d="M36 420 l5.5 11 -5.5 11 -5.5-11Z" opacity=".75"/><path d="M358 438 l5.5 11 -5.5 11 -5.5-11Z" opacity=".75"/>
-</g>
-<circle cx="58" cy="314" r="26" fill="url(#glow)"/><circle cx="338" cy="328" r="22" fill="url(#glow)"/>
-<!-- 远山神殿剪影：中间空档完整露出 -->
-<path d="M-10 560 L64 472 L126 522 L196 448 L268 520 L330 480 L400 548 L400 844 L-10 844Z" fill="url(#hill)" opacity=".72"/>
-<g fill="#0c2342">
- <rect x="168" y="428" width="54" height="34"/><path d="M160 430 L195 408 L230 430Z"/>
- <rect x="176" y="392" width="38" height="24"/><path d="M169 394 L195 375 L221 394Z"/>
- <rect x="184" y="362" width="22" height="18"/><path d="M178 364 L195 348 L212 364Z"/>
- <rect x="192" y="332" width="6" height="18"/>
- <rect x="48" y="452" width="26" height="36"/><path d="M43 454 L61 435 L79 454Z"/>
- <rect x="314" y="458" width="24" height="34"/><path d="M309 460 L326 442 L343 460Z"/>
-</g>
-<rect x="191" y="438" width="8" height="16" fill="#ffd98a"/>
-<rect x="58" y="466" width="5" height="9" fill="#ffd98a" opacity=".9"/>
-<rect x="323" y="471" width="5" height="9" fill="#ffd98a" opacity=".9"/>
-<circle cx="195" cy="446" r="22" fill="url(#glow)"/>
-<circle cx="194.5" cy="330" r="14" fill="url(#glow)"/>
-<!-- 蜡烛微光 -->
-<circle cx="92" cy="540" r="24" fill="url(#glow)"/><circle cx="302" cy="550" r="22" fill="url(#glow)"/>
-<circle cx="92" cy="540" r="3.2" fill="#ffe9b8"/><circle cx="302" cy="550" r="3" fill="#ffe9b8"/>
-<!-- 层叠云海：下半屏 -->
-<g fill="rgba(214,232,248,.34)" style="filter:blur(10px)">
- <ellipse cx="40" cy="690" rx="140" ry="42"/><ellipse cx="205" cy="678" rx="160" ry="46"/><ellipse cx="362" cy="688" rx="130" ry="40"/>
-</g>
-<g fill="rgba(255,238,218,.4)" style="filter:blur(11px)">
- <ellipse cx="96" cy="738" rx="170" ry="46"/><ellipse cx="300" cy="734" rx="170" ry="48"/>
-</g>
-<g fill="rgba(255,255,255,.55)" style="filter:blur(12px)">
- <ellipse cx="16" cy="816" rx="170" ry="46"/><ellipse cx="200" cy="828" rx="200" ry="50"/><ellipse cx="384" cy="814" rx="160" ry="44"/>
-</g>
-</svg>
 <main class="card" id="main-card">
   <div class="logo" id="main-logo" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <path d="M33.5 6.5a15 15 0 1 0 8 19.6A17.5 17.5 0 0 1 33.5 6.5Z" fill="#ffe9b8"/>
