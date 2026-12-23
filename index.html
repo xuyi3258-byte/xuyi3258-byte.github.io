@@ -74,23 +74,37 @@
   .warn { font-size: 14px; line-height: 1.7; text-align: left; margin: 12px 0;
     background: rgba(220,60,40,.10); border-radius: 12px; padding: 10px 14px; }
   .small-link { display: inline-block; margin-top: 12px; font-size: 14px; color: inherit; opacity: .85; }
-  /* 选择页：国服暖金朱红 / 国际服深海蓝 / 都不添加直接进入，三区一眼分开 */
-  #choose-card { text-align: left; padding: 24px 18px; }
+  /* 选择页（用户手绘草图）：左右分栏，左国际服深海蓝 / 右国服暖金朱红，
+     中间竖线分隔；底部一个横跨两栏的大按钮「都不添加，直接进入寻找机器」。 */
+  #choose-card { text-align: left; padding: 22px 14px; max-width: 560px; }
   #choose-card h1 { text-align: center; font-size: 22px; }
-  #choose-card .sub { text-align: center; margin-bottom: 16px; }
-  .zone { border-radius: 16px; padding: 16px 14px 8px; margin: 12px 0; color: #fff; }
-  .zone h2 { margin: 0 0 2px; font-size: 19px; }
-  .zone p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; opacity: .92; }
-  .zone-cn { background: linear-gradient(150deg, #7a1f0d, #b33a12 60%, #8a5a12); }
-  .zone-global { background: linear-gradient(150deg, #0b1e3a, #14406e 60%, #0e5a6e); }
-  .zone-direct { background: rgba(120,130,140,.16); color: inherit; border: 1.5px dashed currentColor; }
-  .zone .btn { margin: 8px 0; }
-  .zone-cn .primary { background: #f5b921; color: #4a1503; }
-  .zone-global .primary { background: #38b6d3; color: #04222e; }
-  .zone .ghost { border-color: rgba(255,255,255,.65); color: #fff; }
-  .zone-direct .ghost { border-color: currentColor; color: inherit; }
+  #choose-card .sub { text-align: center; margin-bottom: 14px; }
+  .choose-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; position: relative; }
+  .choose-cols::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 50%;
+    width: 2px; margin-left: -1px; border-radius: 2px;
+    background: linear-gradient(180deg, transparent, rgba(120,130,140,.55) 12%, rgba(120,130,140,.55) 88%, transparent); pointer-events: none; }
+  .col { padding: 14px 10px 6px; color: #fff; }
+  .col-global { background: linear-gradient(165deg, #0b1e3a, #14406e 60%, #0e5a6e);
+    border-radius: 16px 0 0 16px; }
+  .col-cn { background: linear-gradient(165deg, #7a1f0d, #b33a12 60%, #8a5a12);
+    border-radius: 0 16px 16px 0; }
+  .col h2 { margin: 0 0 2px; font-size: 20px; text-align: center; }
+  .col p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; opacity: .92; text-align: center; }
+  .col .btn { margin: 8px 0; padding: 13px 6px; font-size: 15px; text-align: center; line-height: 1.45; }
+  .col-cn .primary { background: #f5b921; color: #4a1503; }
+  .col-global .primary { background: #38b6d3; color: #04222e; }
+  .col .ghost { border-color: rgba(255,255,255,.65); color: #fff; }
+  /* 底部横跨两栏大按钮：标题一行，下分左右两个直接进入（对齐上方两栏） */
+  .direct-wide { margin-top: 14px; border-radius: 16px; padding: 14px 12px 10px;
+    background: rgba(120,130,140,.16); border: 1.5px dashed rgba(120,130,140,.65); text-align: center; }
+  .direct-wide h2 { margin: 0 0 2px; font-size: 18px; }
+  .direct-wide p { margin: 0 0 8px; font-size: 13px; opacity: .9; }
+  #direct-toggle { background: linear-gradient(90deg, #14406e 50%, #b33a12 50%); color: #fff;
+    font-size: 17px; padding: 16px 8px; margin: 2px 0 6px; }
   .direct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .direct-row .btn { margin: 4px 0 10px; padding: 13px 6px; font-size: 15px; }
+  .direct-row .btn { margin: 2px 0 4px; padding: 14px 6px; font-size: 16px; text-align: center; }
+  .direct-global { background: #14406e; color: #fff; }
+  .direct-cn { background: #b33a12; color: #fff; }
   /* 单目标引导页按服换主题 */
   #install-card.theme-cn { background: linear-gradient(165deg, #3a1408, #5c2008); color: #ffe9c9; }
   #install-card.theme-cn .sub { color: #f3cf9e; }
@@ -130,25 +144,27 @@
 </main>
 <main class="card" id="choose-card" hidden>
   <h1>你玩哪个服？</h1>
-  <p class="sub">选好后可以把图标添加到桌面，以后点图标自动找到正在值班的机器；也可以都不添加，直接进入。</p>
-  <section class="zone zone-cn">
-    <h2>🔴 国服</h2>
-    <p>网易国服：礼包账本算总投入、复刻主场看倒计时、返场订阅提醒。</p>
-    <a class="btn primary" href="?install=atlas-cn&amp;guide=1">📌 添加国服账本到桌面</a>
-    <a class="btn ghost" href="?install=home-cn&amp;guide=1">📌 添加复刻主场到桌面</a>
-  </section>
-  <section class="zone zone-global">
-    <h2>🔵 国际服</h2>
-    <p>国际服：全量礼包图鉴、测身高穿戴、漂流瓶与复刻提醒。</p>
-    <a class="btn primary" href="?install=atlas&amp;guide=1">📌 添加礼包图鉴到桌面</a>
-    <a class="btn ghost" href="?install=home&amp;guide=1">📌 添加云海小站到桌面</a>
-  </section>
-  <section class="zone zone-direct">
-    <h2>都不添加，直接进入</h2>
-    <p>不放图标，马上自动寻找正在值班的机器进站。</p>
-    <div class="direct-row">
-      <a class="btn ghost" href="?to=atlas&amp;server=cn">直接进国服 →</a>
-      <a class="btn ghost" href="?to=atlas">直接进国际服 →</a>
+  <p class="sub">把图标添加到桌面，以后点图标自动找到正在值班的机器；也可以都不添加，直接进入。</p>
+  <div class="choose-cols">
+    <section class="col col-global">
+      <h2>🔵 国际服</h2>
+      <p>全量礼包图鉴<br>测身高 · 漂流瓶</p>
+      <a class="btn primary" href="?install=atlas&amp;guide=1">📌 添加礼包图鉴<br>到桌面</a>
+      <a class="btn ghost" href="?install=home&amp;guide=1">📌 添加云海小站<br>到桌面</a>
+    </section>
+    <section class="col col-cn">
+      <h2>🔴 国服</h2>
+      <p>礼包账本算总投入<br>复刻倒计时 · 返场提醒</p>
+      <a class="btn primary" href="?install=atlas-cn&amp;guide=1">📌 添加国服账本<br>到桌面</a>
+      <a class="btn ghost" href="?install=home-cn&amp;guide=1">📌 添加复刻主场<br>到桌面</a>
+    </section>
+  </div>
+  <section class="direct-wide">
+    <button class="btn" id="direct-toggle" type="button" aria-expanded="false" aria-controls="direct-row">都不添加，直接进入寻找机器 →</button>
+    <p>不放图标，点上面选服，马上自动找到正在值班的那台进站。</p>
+    <div class="direct-row" id="direct-row" hidden>
+      <a class="btn direct-global" href="?to=atlas">直接进国际服 →</a>
+      <a class="btn direct-cn" href="?to=atlas&amp;server=cn">直接进国服 →</a>
     </div>
   </section>
   <p class="sub" style="margin:10px 0 0">⚠️ 不要收藏进站后的地址，那是某一台机器的直达地址，轮班休息时打不开。</p>
@@ -181,6 +197,16 @@
   if (installKind === 'choose' || installKind === '') {
     document.querySelector('main.card').hidden = true;
     document.getElementById('choose-card').hidden = false;
+    var directToggle = document.getElementById('direct-toggle');
+    var directRow = document.getElementById('direct-row');
+    directToggle.addEventListener('click', function () {
+      var open = directRow.hidden;
+      directRow.hidden = !open;
+      directToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      directToggle.textContent = open
+        ? '都不添加，直接进入寻找机器 ↓'
+        : '都不添加，直接进入寻找机器 →';
+    });
     return;
   }
   var installTarget = INSTALL_TARGETS[installKind] || null;

@@ -2,7 +2,7 @@
 /* 入口页 Service Worker：只为让入口可添加到桌面（PWA 安装条件），
    并在没网时给出入口外壳。导航永远 network-first，绝不让旧入口
    缓存挡住新版跳转逻辑；不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v2';
+const CACHE = 'yunhai-entrance-v3';
 const SHELL = [
   './',
   './index.html',
