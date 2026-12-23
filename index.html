@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="云海小站">
 <link rel="manifest" id="manifest-link" href="manifest-home.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="icon" href="icon.svg" type="image/png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>
 /* 添加到桌面：?install=home|home-cn|atlas|atlas-cn 选对应 manifest，
    快捷方式永远指向本入口域名，每次打开再自动找值班机，
@@ -28,6 +28,12 @@
     document.getElementById('manifest-link').href = names[kind][0];
     document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[kind][1];
     document.title = names[kind][1] + ' · 添加到桌面';
+    if (kind.slice(-3) === '-cn') {
+      document.querySelector('link[rel="apple-touch-icon"]').href = 'icon-cn.svg';
+      document.querySelector('link[rel="icon"]').href = 'icon-cn.svg';
+    }
+  } else if (kind === 'choose' || kind === '') {
+    document.title = '云海 · 选国服还是国际服';
   }
 })();
 </script>
@@ -68,6 +74,30 @@
   .warn { font-size: 14px; line-height: 1.7; text-align: left; margin: 12px 0;
     background: rgba(220,60,40,.10); border-radius: 12px; padding: 10px 14px; }
   .small-link { display: inline-block; margin-top: 12px; font-size: 14px; color: inherit; opacity: .85; }
+  /* 选择页：国服暖金朱红 / 国际服深海蓝 / 都不添加直接进入，三区一眼分开 */
+  #choose-card { text-align: left; padding: 24px 18px; }
+  #choose-card h1 { text-align: center; font-size: 22px; }
+  #choose-card .sub { text-align: center; margin-bottom: 16px; }
+  .zone { border-radius: 16px; padding: 16px 14px 8px; margin: 12px 0; color: #fff; }
+  .zone h2 { margin: 0 0 2px; font-size: 19px; }
+  .zone p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; opacity: .92; }
+  .zone-cn { background: linear-gradient(150deg, #7a1f0d, #b33a12 60%, #8a5a12); }
+  .zone-global { background: linear-gradient(150deg, #0b1e3a, #14406e 60%, #0e5a6e); }
+  .zone-direct { background: rgba(120,130,140,.16); color: inherit; border: 1.5px dashed currentColor; }
+  .zone .btn { margin: 8px 0; }
+  .zone-cn .primary { background: #f5b921; color: #4a1503; }
+  .zone-global .primary { background: #38b6d3; color: #04222e; }
+  .zone .ghost { border-color: rgba(255,255,255,.65); color: #fff; }
+  .zone-direct .ghost { border-color: currentColor; color: inherit; }
+  .direct-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .direct-row .btn { margin: 4px 0 10px; padding: 13px 6px; font-size: 15px; }
+  /* 单目标引导页按服换主题 */
+  #install-card.theme-cn { background: linear-gradient(165deg, #3a1408, #5c2008); color: #ffe9c9; }
+  #install-card.theme-cn .sub { color: #f3cf9e; }
+  #install-card.theme-cn .primary { background: #f5b921; color: #4a1503; }
+  #install-card.theme-global { background: linear-gradient(165deg, #0b1e3a, #123a63); color: #e6f3ff; }
+  #install-card.theme-global .sub { color: #bcd8f2; }
+  #install-card.theme-global .primary { background: #38b6d3; color: #04222e; }
 </style>
 </head>
 <body>
@@ -80,7 +110,7 @@
   <a class="btn primary" id="enter" href="https://sky.yunhai.workers.dev/">进入云海小站</a>
   <a class="btn ghost" id="atlas" href="https://sky.yunhai.workers.dev/">打开礼包图鉴</a>
   <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
-  <a class="small-link" id="install-link" href="?install=home">📌 添加到桌面（以后点图标就能开）</a>
+  <a class="small-link" id="install-link" href="?install=choose">📌 添加到桌面（以后点图标就能开）</a>
 </main>
 <main class="card" id="install-card" hidden>
   <div class="moon" aria-hidden="true">📌</div>
@@ -94,8 +124,34 @@
   </ol>
   <button class="btn primary" id="install-btn" type="button" hidden>添加到桌面</button>
   <button class="btn ghost" id="install-enter" type="button">我已添加，进入</button>
+  <button class="btn ghost" id="install-direct" type="button">都不添加，直接进入（自动找值班机）</button>
   <button class="btn ghost" id="install-copy" type="button">复制入口链接</button>
   <p id="install-status" class="sub" style="margin:8px 0 0"></p>
+</main>
+<main class="card" id="choose-card" hidden>
+  <h1>你玩哪个服？</h1>
+  <p class="sub">选好后可以把图标添加到桌面，以后点图标自动找到正在值班的机器；也可以都不添加，直接进入。</p>
+  <section class="zone zone-cn">
+    <h2>🔴 国服</h2>
+    <p>网易国服：礼包账本算总投入、复刻主场看倒计时、返场订阅提醒。</p>
+    <a class="btn primary" href="?install=atlas-cn&amp;guide=1">📌 添加国服账本到桌面</a>
+    <a class="btn ghost" href="?install=home-cn&amp;guide=1">📌 添加复刻主场到桌面</a>
+  </section>
+  <section class="zone zone-global">
+    <h2>🔵 国际服</h2>
+    <p>国际服：全量礼包图鉴、测身高穿戴、漂流瓶与复刻提醒。</p>
+    <a class="btn primary" href="?install=atlas&amp;guide=1">📌 添加礼包图鉴到桌面</a>
+    <a class="btn ghost" href="?install=home&amp;guide=1">📌 添加云海小站到桌面</a>
+  </section>
+  <section class="zone zone-direct">
+    <h2>都不添加，直接进入</h2>
+    <p>不放图标，马上自动寻找正在值班的机器进站。</p>
+    <div class="direct-row">
+      <a class="btn ghost" href="?to=atlas&amp;server=cn">直接进国服 →</a>
+      <a class="btn ghost" href="?to=atlas">直接进国际服 →</a>
+    </div>
+  </section>
+  <p class="sub" style="margin:10px 0 0">⚠️ 不要收藏进站后的地址，那是某一台机器的直达地址，轮班休息时打不开。</p>
 </main>
 <script>
 (function () {
@@ -122,6 +178,11 @@
     'atlas-cn': { atlas: true, server: 'cn', title: '云海国服礼包账本' }
   };
   var installKind = params.get('install');
+  if (installKind === 'choose' || installKind === '') {
+    document.querySelector('main.card').hidden = true;
+    document.getElementById('choose-card').hidden = false;
+    return;
+  }
   var installTarget = INSTALL_TARGETS[installKind] || null;
   var standalone = window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone === true;
@@ -132,6 +193,10 @@
     var card = document.getElementById('install-card');
     card.hidden = false;
     document.getElementById('install-title').textContent = '把「' + installTarget.title + '」添加到桌面';
+    card.classList.add(installTarget.server === 'cn' ? 'theme-cn' : 'theme-global');
+    document.getElementById('install-sub').textContent = installTarget.server === 'cn'
+      ? '国服专属：图标永远指向入口，每次打开自动找到正在值班的机器。'
+      : '国际服：图标永远指向入口，每次打开自动找到正在值班的机器。';
     var deferred = null;
     var installBtn = document.getElementById('install-btn');
     window.addEventListener('beforeinstallprompt', function (event) {
@@ -147,10 +212,18 @@
     });
     document.getElementById('install-enter').addEventListener('click', function () {
       try { localStorage.setItem('yh-entered-' + installKind, '1'); } catch (e) {}
-      var q = new URLSearchParams();
-      if (installTarget.atlas) q.set('to', 'atlas');
-      if (installTarget.server) q.set('server', installTarget.server);
-      location.replace(location.pathname + (q.toString() ? '?' + q.toString() : ''));
+      var q = new URLSearchParams(location.search);
+      q.delete('install'); q.delete('guide');
+      if (installTarget.atlas) q.set('to', 'atlas'); else q.delete('to');
+      if (installTarget.server) q.set('server', installTarget.server); else q.delete('server');
+      location.replace(location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+    });
+    document.getElementById('install-direct').addEventListener('click', function () {
+      var q = new URLSearchParams(location.search);
+      q.delete('install'); q.delete('guide');
+      if (installTarget.atlas) q.set('to', 'atlas'); else q.delete('to');
+      if (installTarget.server) q.set('server', installTarget.server); else q.delete('server');
+      location.replace(location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
     });
     document.getElementById('install-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '?install=' + installKind;
@@ -202,7 +275,7 @@
   var installKindForPage = wantAtlas
     ? (params.get('server') === 'cn' ? 'atlas-cn' : 'atlas')
     : (params.get('server') === 'cn' ? 'home-cn' : 'home');
-  document.getElementById('install-link').href = '?install=' + installKindForPage;
+  document.getElementById('install-link').href = '?install=choose';
 
   function probe(name) {
     // 只探一次、带超时。探休息机回平台 503 且不会把它叫醒。

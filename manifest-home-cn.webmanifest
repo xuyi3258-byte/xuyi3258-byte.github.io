@@ -12,13 +12,13 @@
  "background_color": "#0f3d3a",
  "icons": [
   {
-   "src": "icon.svg",
+   "src": "icon-cn.svg",
    "sizes": "any",
    "type": "image/svg+xml",
    "purpose": "any"
   },
   {
-   "src": "icon.svg",
+   "src": "icon-cn.svg",
    "sizes": "any",
    "type": "image/svg+xml",
    "purpose": "maskable"
