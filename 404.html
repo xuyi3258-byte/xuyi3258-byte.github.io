@@ -247,7 +247,6 @@
     <a class="btn primary" id="direct-enter" href="#" aria-disabled="true">
       <span class="b-main" id="direct-enter-label">进入云海小站 →</span>
     </a>
-    <a class="small-link" id="alt-enter" href="#" hidden>去礼包图鉴</a>
     <button class="btn ghost" id="retry-btn" type="button" hidden>再找一次</button>
     <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/" hidden>备用入口（打开慢时用）</a>
     <button class="btn ghost" id="create-shortcut" type="button" aria-expanded="false" aria-controls="shortcut-panel">
@@ -321,8 +320,8 @@
     });
   }
 
-  /* 入口记住上次目标（入口与站点不同域名，读不到站内记录，所以由入口
-     在深链/旧图标/直接进入时记）：直接进入回上次去的站，首次默认云海小站。
+  /* 寻找页只去云海小站（2026-12-23 用户定），不再按上次目标决定落点；
+     带目标深链（?to=atlas、旧 ?install=atlas 图标）仍按目标进对应站。
      旧的服务器偏好一律清除，不再透传，只进国际服。 */
   function remember(target) {
     try {
@@ -330,10 +329,6 @@
       localStorage.removeItem('yh-last-server');
     } catch (e) {}
   }
-  function recall(key) {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
-  }
-
   var params = new URLSearchParams(location.search);
   /* 旧单目标引导页：?install=home|atlas；旧 home-cn|atlas-cn 映射到
      对应国际服目标（不显示国服、不 404）。引导页不自动跳转（跳太快
@@ -451,16 +446,9 @@
     var retryBtn = document.getElementById('retry-btn');
     var optionsBackup = document.getElementById('options-backup');
     remember(null);
-    var lastTarget = recall('yh-last-target') === 'atlas' ? 'atlas' : 'home';
-    var altTarget = lastTarget === 'atlas' ? 'home' : 'atlas';
-    /* 主按钮文案必须与实际落点一致：回上次去的站就写那个站的名字，
-       下方小入口去另一个站；点哪个就记住哪个，下次主按钮随之变化。 */
-    var altEnter = document.getElementById('alt-enter');
-    document.getElementById('direct-enter-label').textContent =
-      lastTarget === 'atlas' ? '进入礼包图鉴 →' : '进入云海小站 →';
-    altEnter.textContent = altTarget === 'atlas' ? '去礼包图鉴' : '去云海小站';
-    directEnter.addEventListener('click', function () { remember(lastTarget); });
-    altEnter.addEventListener('click', function () { remember(altTarget); });
+    /* 只去云海小站：主按钮文案与落点固定云海（3000），
+       旧 localStorage 里存着 atlas 也不影响。图鉴走深链 ?to=atlas。 */
+    directEnter.addEventListener('click', function () { remember('home'); });
 
     /* 创建桌面快捷方式：安卓弹安装框（浏览器决定是否给），
        iPhone/微信走步骤说明；图标指向寻找页。 */
@@ -499,7 +487,6 @@
       status.innerHTML = '<span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span>';
       directEnter.hidden = false;
       directEnter.setAttribute('aria-disabled', 'true');
-      altEnter.hidden = true;
       retryBtn.hidden = true;
       optionsBackup.hidden = true;
       findMachine().then(function (name) {
@@ -507,16 +494,13 @@
         if (!name) {
           status.innerHTML = '<span class="dot bad"></span><span>两台机器都在休息，稍等几分钟再找一次。</span>';
           directEnter.hidden = true;
-          altEnter.hidden = true;
           retryBtn.hidden = false;
           optionsBackup.hidden = false;
           return;
         }
         status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
-        directEnter.href = origin(name, lastTarget === 'atlas' ? 3001 : 3000) + '/';
+        directEnter.href = origin(name, 3000) + '/';
         directEnter.removeAttribute('aria-disabled');
-        altEnter.href = origin(name, altTarget === 'atlas' ? 3001 : 3000) + '/';
-        altEnter.hidden = false;
       });
     }
     retryBtn.addEventListener('click', searching);
