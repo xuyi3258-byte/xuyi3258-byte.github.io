@@ -12,7 +12,6 @@
 <link rel="manifest" id="manifest-link" href="manifest-yunhai.webmanifest">
 <link rel="apple-touch-icon" href="cat-192.svg">
 <link rel="icon" href="cat-192.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="bg.svg">
 <script>
 /* 添加到桌面：统一快捷方式叫「云海」，指向本入口的寻找页
    （manifest-yunhai，start_url 带 start=search），每次打开先找
@@ -32,6 +31,18 @@
     document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[kind][1];
     document.title = names[kind][1] + ' · 添加到桌面';
   }
+})();
+</script>
+<script>
+/* 预连接轮班表值班机，省探活+进站的 DNS/TLS 时间；只连值班机，
+   绝不对休息机 preconnect（那也算摸它、可能续命撞冷却）。 */
+(function () {
+  var ids = { host: 'agq2ipilnftnsqoytbx5hgtyla', standby: 'agq2jafc75jo5twykoom37uhci' };
+  var duty = Math.floor(Date.now() / 10800000) % 2 === 0 ? 'host' : 'standby';
+  var l = document.createElement('link');
+  l.rel = 'preconnect';
+  l.href = 'https://3000-' + ids[duty] + '.instabox.tech';
+  document.head.appendChild(l);
 })();
 </script>
 <title>云海 · 正在寻找值班机器</title>
@@ -221,12 +232,14 @@
     to { opacity: 1; transform: translateY(0); }
   }
   #shortcut-panel .warn { margin-top: 10px; }
-  #shortcut-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
+  #shortcut-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; -webkit-user-select: text; user-select: text; }
+  noscript { width: 100%; }
+  noscript .warn a { color: #f3d08e; word-break: break-all; -webkit-user-select: text; user-select: text; }
 
   /* ===== 旧单目标引导页：同套夜空背景（旧链接保留） ===== */
   #install-card .logo { width: 64px; height: 64px; }
   #install-card h1 { font-size: 22px; line-height: 1.5; letter-spacing: .04em; padding-left: .04em; }
-  #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; }
+  #install-status { margin: 10px 0 0; font-size: 13.5px; word-break: break-all; -webkit-user-select: text; user-select: text; }
 </style>
 </head>
 <body>
@@ -237,6 +250,7 @@
   <h1 id="main-title">云海小站</h1>
   <p class="sub" id="main-sub">身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴</p>
   <p id="status" role="status"><span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span></p>
+  <noscript><div class="warn">你的浏览器没有开启 JavaScript，这一页没法自动寻找值班机器。请直接打开备用入口：<a href="https://sky.yunhai.workers.dev/">https://sky.yunhai.workers.dev/</a>（打开慢时也可用它；或开启 JavaScript 后刷新这一页）。</div></noscript>
   <details class="why" id="why">
     <summary>▸ 为什么打开时要先检测线路？</summary>
     <p id="reassure">云海是免费的粉丝小站，靠两台免费机器轮班休息省钱。你打开的这台可能正在休息，所以先找到正在值班的那台，找到后停下来让你选，不会直接跳走。</p>
@@ -298,24 +312,38 @@
   function dutyName(now) { return Math.floor(now / 10800000) % 2 === 0 ? 'host' : 'standby'; }
   function origin(name, port) { return 'https://' + port + '-' + IDS[name] + '.instabox.tech'; }
 
+  /* 复制链接：只有 clipboard 真成功才报已复制；不可用/失败时
+     把链接以可选中文本显示在 status 里，提示长按复制，不假报成功。 */
+  function copyLink(url, statusEl, okPrefix) {
+    function fail() { statusEl.textContent = '长按复制这个链接：' + url; }
+    function ok() { statusEl.textContent = okPrefix + url; }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return; }
+    try {
+      var p = navigator.clipboard.writeText(url);
+      if (p && typeof p.then === 'function') p.then(ok, fail);
+      else fail();
+    } catch (e) { fail(); }
+  }
+
   /* 注册入口 SW：让入口满足添加到桌面条件；只缓存入口外壳。
-     更新策略：updateViaCache:'none' 让 sw.js 本身不吃 HTTP 缓存，
-     每次打开主动 update() 查新版；新 SW 接管（controllerchange）时
-     若本页还是旧版渲染的，自动刷新一次拿到新版，不用用户手动刷新。
-     sessionStorage 标记防刷新循环；首次安装（原本无 controller）不刷新。 */
+     更新策略：updateViaCache:'none' 让 sw.js 本身不吃 HTTP 缓存；
+     update 检查限频延后、新版下次打开生效，绝不中途刷新打断寻找。 */
   if ('serviceWorker' in navigator && window.isSecureContext) {
-    var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadController) return;
-      try {
-        if (sessionStorage.getItem('yh-sw-reloaded') === '1') return;
-        sessionStorage.setItem('yh-sw-reloaded', '1');
-      } catch (e) { return; }
-      location.reload();
-    });
+    /* 不再 controllerchange 自动刷新：新 SW 接管时整页重载会打断
+       寻找流程、重走一遍探活，用户体感第二次打开奇慢（2026-12-23
+       实锤）。新版下次打开自然生效；update 检查限频 1 小时且延后
+       到打开 3 秒后，不与首屏+探活抢链路。 */
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-        .then(function (reg) { return reg.update(); })
+        .then(function (reg) {
+          var last = 0;
+          try { last = Number(localStorage.getItem('yh-sw-update-at') || 0); } catch (e) {}
+          if (Date.now() - last < 3600000) return;
+          setTimeout(function () {
+            try { localStorage.setItem('yh-sw-update-at', String(Date.now())); } catch (e) {}
+            reg.update().catch(function () {});
+          }, 3000);
+        })
         .catch(function () {});
     });
   }
@@ -385,12 +413,7 @@
     document.getElementById('install-direct').addEventListener('click', goInstallTarget);
     document.getElementById('install-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '?install=' + installKind;
-      var done = function () {
-        document.getElementById('install-status').textContent = '入口链接已复制：' + url;
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done, done);
-      } else { done(); }
+      copyLink(url, document.getElementById('install-status'), '入口链接已复制：');
     });
     return;
   }
@@ -422,19 +445,29 @@
   var logo = document.getElementById('main-logo');
 
   function probe(name) {
-    // 只探一次、带超时。探休息机回平台 503 且不会把它叫醒。
+    // 只探一次、2.5 秒超时。探休息机回平台 503 且不会把它叫醒。
+    // Promise.race 兜底：无 AbortController 的老浏览器也不无限等。
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
-    return fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
+    var req = fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { if (timer) clearTimeout(timer); return r.ok; })
       .catch(function () { if (timer) clearTimeout(timer); return false; });
+    var timeout = new Promise(function (resolve) {
+      setTimeout(function () { resolve(false); }, 2500);
+    });
+    return Promise.race([req, timeout]);
   }
   function findMachine() {
     var duty = dutyName(Date.now());
     var other = duty === 'host' ? 'standby' : 'host';
     return probe(duty).then(function (ok) {
       if (ok) return duty;
-      return probe(other).then(function (ok2) { return ok2 ? other : null; });
+      return probe(other).then(function (ok2) {
+        if (ok2) return other;
+        // 两台都失败时回头再探值班机一次（防慢但活着被超时误判），
+        // 仍是一次性顺序探，不轮询、不持续摸休息机。
+        return probe(duty).then(function (ok3) { return ok3 ? duty : null; });
+      });
     });
   }
 
@@ -474,19 +507,17 @@
     });
     document.getElementById('shortcut-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '?start=search';
-      var done = function () {
-        document.getElementById('shortcut-status').textContent = '寻找页链接已复制：' + url;
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(done, done);
-      } else { done(); }
+      copyLink(url, document.getElementById('shortcut-status'), '寻找页链接已复制：');
     });
 
     function searching() {
       logo.classList.add('searching');
       status.innerHTML = '<span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span>';
       directEnter.hidden = false;
-      directEnter.setAttribute('aria-disabled', 'true');
+      /* 按钮先可点：预填轮班表值班机地址，不等探活干等；
+         探活结果回来再纠偏 href（提前交班时指向实际值班机）。 */
+      directEnter.href = origin(dutyName(Date.now()), 3000) + '/';
+      directEnter.removeAttribute('aria-disabled');
       retryBtn.hidden = true;
       optionsBackup.hidden = true;
       findMachine().then(function (name) {
