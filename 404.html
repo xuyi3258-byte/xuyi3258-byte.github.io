@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050f26">
 <meta name="mobile-web-app-capable" content="yes">
@@ -55,11 +55,18 @@
   body {
     margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center;
     font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    color: #f4f9fd; padding: 28px 20px 20px; position: relative; overflow-x: hidden;
-    /* 深青神殿背景图原图直出（图本身够暗，不加蒙版）；渐变作加载前兜底 */
-    background:
-      url("bg.svg") center / cover no-repeat fixed,
-      linear-gradient(180deg, #04263a 0%, #0a3d57 46%, #14506e 78%, #2a6a86 100%);
+    color: #f4f9fd; position: relative; overflow-x: hidden;
+    padding: calc(28px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+    /* 深青神殿背景图原图直出（图本身够暗，不加蒙版）；渐变作加载前兜底。
+       背景图放 body::before 固定层，不用 background-attachment:fixed——
+       iOS Safari 不支持 fixed 附着，cover 图会按整页高度缩放放大糊掉；
+       固定层在 iOS/安卓观感一致。bg.svg 内嵌 webp（
+       SVG，iOS 14+ 可解）。 */
+    background: linear-gradient(180deg, #04263a 0%, #0a3d57 46%, #14506e 78%, #2a6a86 100%);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: url("bg.svg") center / cover no-repeat;
   }
   .card {
     position: relative; z-index: 2; width: 100%; max-width: 420px; text-align: center;
