@@ -502,11 +502,44 @@
     var createBtn = document.getElementById('create-shortcut');
     var panel = document.getElementById('shortcut-panel');
 
+    /* 全屏打开检测：已装的桌面图标以 standalone 打开，没有浏览器
+       三点菜单/分享按钮是正常的，此时快捷方式已存在，绝不能再让
+       用户去找菜单。fullscreen/minimal-ui 同样按已装处理。 */
+    function isStandalone() {
+      try {
+        return (window.matchMedia && (
+          window.matchMedia('(display-mode: standalone)').matches
+          || window.matchMedia('(display-mode: fullscreen)').matches
+          || window.matchMedia('(display-mode: minimal-ui)').matches))
+          || navigator.standalone === true;
+      } catch (e) { return navigator.standalone === true; }
+    }
+    var standaloneNow = isStandalone();
+    var relatedInstalled = false;
+    if (navigator.getInstalledRelatedApps) {
+      try {
+        navigator.getInstalledRelatedApps().then(function (apps) {
+          if (apps && apps.length) relatedInstalled = true;
+        }, function () {});
+      } catch (e) {}
+    }
+    function wasInstalledBefore() {
+      try { return localStorage.getItem('yh-shortcut-installed') === '1'; }
+      catch (e) { return false; }
+    }
+
     /* 按设备给一条明确步骤（只显示与当前浏览器对应的那条）。 */
     (function () {
       var ua = navigator.userAgent || '';
       var step = document.getElementById('shortcut-step');
-      if (/MicroMessenger/i.test(ua)) {
+      if (standaloneNow) {
+        var ios = /iPhone|iPad|iPod/i.test(ua)
+          || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+        step.innerHTML = '<strong>你已经在桌面图标里打开了</strong>：全屏、没有浏览器菜单是正常的，快捷方式已经存在，不用重复创建，以后点桌面上的「云海」图标就行，点开先寻找机器。'
+          + (ios ? '想重建的话先删掉桌面图标，再用 Safari 打开这一页，点「分享」→「添加到主屏幕」；全屏里没有分享按钮，别在这里找。' : '');
+        var sub = createBtn.querySelector('.b-sub');
+        if (sub) sub.textContent = '已创建 · 以后点桌面图标先寻找机器';
+      } else if (/MicroMessenger/i.test(ua)) {
         step.innerHTML = '<strong>微信里不能直接添加</strong>：点右上角「…」→「在浏览器打开」，回到这一页再点「创建桌面快捷方式」。';
       } else if (/iPhone|iPad|iPod/i.test(ua)
           || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
@@ -527,6 +560,7 @@
     }
     function showInstalled() {
       installed = true;
+      try { localStorage.setItem('yh-shortcut-installed', '1'); } catch (e) {}
       shortcutInstallBtn.hidden = true;
       shortcutStatus.textContent = '已创建 ✓ 以后点桌面上的「云海」图标，会先寻找值班机器再让你选，不会钉死在某一台机器上。';
       showPanel();
@@ -564,18 +598,25 @@
     shortcutInstallBtn.addEventListener('click', runInstallPrompt);
     createBtn.addEventListener('click', function () {
       if (installed) { showPanel(); return; }
-      /* 已从桌面图标打开（standalone）：快捷方式已经有了。 */
-      var standalone = (window.matchMedia
-          && window.matchMedia('(display-mode: standalone)').matches)
-        || navigator.standalone === true;
-      if (standalone) {
-        shortcutStatus.textContent = '你已经是从桌面图标打开的，快捷方式已经有了 ✓ 以后点图标就是先寻找机器。';
+      /* 已在桌面图标/全屏模式打开：快捷方式已存在，不找菜单。 */
+      if (isStandalone()) {
+        shortcutStatus.textContent = '你已经在桌面图标里打开了，快捷方式已存在 ✓ 不用重复创建，也不用找浏览器菜单；以后点桌面上的「云海」图标就行，点开先寻找机器。';
         showPanel();
         return;
       }
-      /* 有安装框：一次点击直接弹系统安装框，不再点第二个按钮。 */
+      /* 浏览器里打开但检测到已安装：同样不用重复创建。 */
+      if (relatedInstalled) {
+        shortcutStatus.textContent = '检测到「云海」已经装到桌面了 ✓ 以后点桌面图标就行，点开先寻找机器，不用重复创建。';
+        showPanel();
+        return;
+      }
+      /* 有安装框：一次点击直接弹系统安装框，不再点第二个按钮，
+         不依赖浏览器三点菜单。 */
       if (runInstallPrompt()) return;
       /* 没安装框：展开面板并滚到眼前，按设备步骤手动添加。 */
+      if (wasInstalledBefore()) {
+        shortcutStatus.textContent = '这台设备之前创建过快捷方式；桌面上找不到的话，按下面这一步重新添加。';
+      }
       showPanel();
     });
     document.getElementById('shortcut-copy').addEventListener('click', function () {
