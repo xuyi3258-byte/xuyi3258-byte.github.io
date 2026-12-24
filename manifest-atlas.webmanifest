@@ -47,5 +47,12 @@
    "type": "image/svg+xml",
    "purpose": "maskable"
   }
- ]
+ ],
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://xuyi3258-byte.github.io/manifest-atlas.webmanifest"
+  }
+ ],
+ "prefer_related_applications": false
 }

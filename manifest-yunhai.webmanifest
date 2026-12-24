@@ -47,5 +47,12 @@
  "scope": "./",
  "short_name": "云海",
  "start_url": "./?start=search",
- "theme_color": "#0a1730"
+ "theme_color": "#0a1730",
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://xuyi3258-byte.github.io/manifest-yunhai.webmanifest"
+  }
+ ],
+ "prefer_related_applications": false
 }
