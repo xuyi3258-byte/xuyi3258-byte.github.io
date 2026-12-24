@@ -276,11 +276,9 @@
       <span class="b-sub">图标放桌面，以后点它先寻找机器</span>
     </button>
     <section id="shortcut-panel" hidden>
-      <div class="warn">快捷方式叫「云海」，图标永远指向这个寻找页：以后点图标先找值班机器、再出选项，永远不会钉死在某一台会休息的机器上。不要收藏进站后的地址，那是单机直达地址，轮班休息时打不开。</div>
+      <div class="warn">就在这一页创建，别先进站再添加：这一页创建的「云海」图标指向寻找页，以后点图标先找值班机器、再出选项；进站后添加的是某一台机器的直链，那台轮班休息时就打不开。</div>
       <ol class="steps">
-        <li><strong>安卓 Chrome / Edge</strong>：点下面「添加到桌面」按钮；没出现按钮就点浏览器菜单 ⋮ →「添加到主屏幕」。</li>
-        <li><strong>iPhone Safari</strong>：点底部「分享」→「添加到主屏幕」。</li>
-        <li><strong>微信里打开的</strong>：微信里不能添加到桌面，先点右上角用浏览器打开这一页，再按上面添加。</li>
+        <li id="shortcut-step">点浏览器菜单里的「添加到主屏幕」或「安装应用」，就在这一页添加。</li>
       </ol>
       <button class="btn primary" id="shortcut-install-btn" type="button" hidden>添加到桌面</button>
       <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
@@ -491,27 +489,94 @@
        旧 localStorage 里存着 atlas 也不影响。图鉴走深链 ?to=atlas。 */
     directEnter.addEventListener('click', function () { remember('home'); });
 
-    /* 创建桌面快捷方式：安卓弹安装框（浏览器决定是否给），
-       iPhone/微信走步骤说明；图标指向寻找页。 */
+    /* 创建桌面快捷方式：就在寻找页一次点击完成，绝不先进站
+       （进站后是单机直链，轮班休息就打不开）。
+       浏览器给了安装框（beforeinstallprompt）就点按钮立即弹系统
+       安装框；没给（iPhone Safari 没有这个 API、微信内置浏览器、
+       部分安卓浏览器不给）就展开面板滚到眼前，按设备给一条步骤。
+       图标指向寻找页 ?start=search（manifest start_url/id）。 */
     var deferred = null;
+    var installed = false;
     var shortcutInstallBtn = document.getElementById('shortcut-install-btn');
+    var shortcutStatus = document.getElementById('shortcut-status');
+    var createBtn = document.getElementById('create-shortcut');
+    var panel = document.getElementById('shortcut-panel');
+
+    /* 按设备给一条明确步骤（只显示与当前浏览器对应的那条）。 */
+    (function () {
+      var ua = navigator.userAgent || '';
+      var step = document.getElementById('shortcut-step');
+      if (/MicroMessenger/i.test(ua)) {
+        step.innerHTML = '<strong>微信里不能直接添加</strong>：点右上角「…」→「在浏览器打开」，回到这一页再点「创建桌面快捷方式」。';
+      } else if (/iPhone|iPad|iPod/i.test(ua)
+          || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+        step.innerHTML = '<strong>iPhone 就差一步</strong>：点 Safari 底部「分享」按钮 →「添加到主屏幕」→「添加」。图标就在桌面了，以后点它先寻找机器。';
+      } else if (/Android/i.test(ua) && /Chrome|EdgA|SamsungBrowser/i.test(ua)) {
+        step.innerHTML = '<strong>安卓就差一步</strong>：点浏览器菜单 ⋮ →「添加到主屏幕」或「安装应用」。图标就在桌面了，以后点它先寻找机器。';
+      } else {
+        step.innerHTML = '<strong>就差一步</strong>：点浏览器菜单里的「添加到主屏幕」或「安装应用」，就在这一页添加。图标就在桌面了，以后点它先寻找机器。';
+      }
+    })();
+
+    function showPanel() {
+      panel.hidden = false;
+      createBtn.setAttribute('aria-expanded', 'true');
+      /* 面板在按钮下方可能出屏：滚到眼前，别让用户以为没反应。 */
+      try { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      catch (e) { try { panel.scrollIntoView(); } catch (e2) {} }
+    }
+    function showInstalled() {
+      installed = true;
+      shortcutInstallBtn.hidden = true;
+      shortcutStatus.textContent = '已创建 ✓ 以后点桌面上的「云海」图标，会先寻找值班机器再让你选，不会钉死在某一台机器上。';
+      showPanel();
+    }
+    function runInstallPrompt() {
+      if (!deferred) return false;
+      var promptEvent = deferred;
+      deferred = null;
+      shortcutInstallBtn.hidden = true;
+      try {
+        promptEvent.prompt();
+      } catch (e) {
+        showPanel();
+        return true;
+      }
+      if (promptEvent.userChoice && typeof promptEvent.userChoice.then === 'function') {
+        promptEvent.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') {
+            showInstalled();
+          } else {
+            shortcutStatus.textContent = '刚才取消了，没关系：按下面这一步手动添加也一样，图标还是指向寻找页。';
+            showPanel();
+          }
+        }, function () { showPanel(); });
+      }
+      return true;
+    }
     window.addEventListener('beforeinstallprompt', function (event) {
       event.preventDefault();
       deferred = event;
-      shortcutInstallBtn.hidden = false;
+      /* 面板已展开时才触发：面板里的按钮照常出现可点。 */
+      if (!installed) shortcutInstallBtn.hidden = false;
     });
-    shortcutInstallBtn.addEventListener('click', function () {
-      if (!deferred) return;
-      var promptEvent = deferred;
-      deferred = null;
-      promptEvent.prompt();
-    });
-    var createBtn = document.getElementById('create-shortcut');
-    var panel = document.getElementById('shortcut-panel');
+    window.addEventListener('appinstalled', showInstalled);
+    shortcutInstallBtn.addEventListener('click', runInstallPrompt);
     createBtn.addEventListener('click', function () {
-      var open = panel.hidden;
-      panel.hidden = !open;
-      createBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (installed) { showPanel(); return; }
+      /* 已从桌面图标打开（standalone）：快捷方式已经有了。 */
+      var standalone = (window.matchMedia
+          && window.matchMedia('(display-mode: standalone)').matches)
+        || navigator.standalone === true;
+      if (standalone) {
+        shortcutStatus.textContent = '你已经是从桌面图标打开的，快捷方式已经有了 ✓ 以后点图标就是先寻找机器。';
+        showPanel();
+        return;
+      }
+      /* 有安装框：一次点击直接弹系统安装框，不再点第二个按钮。 */
+      if (runInstallPrompt()) return;
+      /* 没安装框：展开面板并滚到眼前，按设备步骤手动添加。 */
+      showPanel();
     });
     document.getElementById('shortcut-copy').addEventListener('click', function () {
       var url = location.origin + location.pathname + '?start=search';
