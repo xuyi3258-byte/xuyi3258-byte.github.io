@@ -5,7 +5,7 @@
    避免每次打开全量重下（2026-12-23 第二次打开奇慢根因之一：
    全外壳 no-store 重下+SW 更新重载）。外壳版本靠 CACHE 号失效，
    每次改入口必须 bump。不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v20';
+const CACHE = 'yunhai-entrance-v21';
 const SHELL = [
   './',
   './index.html',
@@ -67,8 +67,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // 机器探活/跳转不拦截
   if (req.mode === 'navigate') {
-    // 导航 network-first + 2 秒超时回退缓存：有网拿新版，
-    // github.io 链路抖动时不让用户干等，缓存外壳先顶上。
+    // 导航 cache-first + 后台更新：桌面图标打开先秒出寻找页外壳，
+    // 不等 github.io 网络（链路抖动时 network-first 会让启动图
+    // 干等几十秒）；新版入口在后台拉取，下次打开生效，靠 CACHE
+    // 号 bump 保证不长期停旧版。无缓存（首次）才等网络。
     const network = fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
       .then((res) => {
         if (res.ok) {
@@ -77,14 +79,12 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       });
-    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 2000));
     event.respondWith(
-      Promise.race([network, timeout])
-        .then((res) => res || caches.match('./index.html', { ignoreSearch: true }))
-        .then((res) => res || network)
-        .catch(() => caches.match('./index.html', { ignoreSearch: true })
-          .then((cached) => cached || offlineResponse(true)))
+      caches.match('./index.html', { ignoreSearch: true })
+        .then((cached) => cached || network)
+        .catch(() => network.catch(() => offlineResponse(true)))
     );
+    event.waitUntil(network.catch(() => {}));
     return;
   }
   // 静态外壳 cache-first + 后台更新：第二次打开直接吃缓存，

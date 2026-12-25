@@ -40,6 +40,7 @@
 (function () {
   var ids = { host: 'agq2ipilnftnsqoytbx5hgtyla', standby: 'agq2jafc75jo5twykoom37uhci' };
   var duty = Math.floor(Date.now() / 10800000) % 2 === 0 ? 'host' : 'standby';
+  try { var last = localStorage.getItem('yh-last-machine'); if (ids[last]) duty = last; } catch (e) {}
   var l = document.createElement('link');
   l.rel = 'preconnect';
   l.href = 'https://3000-' + ids[duty] + '.instabox.tech';
@@ -451,28 +452,41 @@
   var logo = document.getElementById('main-logo');
 
   function probe(name) {
-    // 只探一次、2.5 秒超时。探休息机回平台 503 且不会把它叫醒。
+    // 只探一次、1.5 秒超时。探休息机回平台 503 且不会把它叫醒。
     // Promise.race 兜底：无 AbortController 的老浏览器也不无限等。
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 1500) : null;
     var req = fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { if (timer) clearTimeout(timer); return r.ok; })
       .catch(function () { if (timer) clearTimeout(timer); return false; });
     var timeout = new Promise(function (resolve) {
-      setTimeout(function () { resolve(false); }, 2500);
+      setTimeout(function () { resolve(false); }, 1500);
     });
     return Promise.race([req, timeout]);
   }
   function findMachine() {
+    /* 上次成功的那台优先探（仍探活校验，失效立刻回退轮班表，
+       不钉死单机）：提前交班时实际值班机常与轮班表不一致，
+       先探轮班表等于先摸休息机还白等超时。 */
     var duty = dutyName(Date.now());
-    var other = duty === 'host' ? 'standby' : 'host';
-    return probe(duty).then(function (ok) {
-      if (ok) return duty;
-      return probe(other).then(function (ok2) {
-        if (ok2) return other;
-        // 两台都失败时回头再探值班机一次（防慢但活着被超时误判），
+    var order = [duty, duty === 'host' ? 'standby' : 'host'];
+    try {
+      var last = localStorage.getItem('yh-last-machine');
+      if (last === 'host' || last === 'standby') {
+        order = [last, last === 'host' ? 'standby' : 'host'];
+      }
+    } catch (e) {}
+    function save(name) {
+      try { localStorage.setItem('yh-last-machine', name); } catch (e) {}
+      return name;
+    }
+    return probe(order[0]).then(function (ok) {
+      if (ok) return save(order[0]);
+      return probe(order[1]).then(function (ok2) {
+        if (ok2) return save(order[1]);
+        // 两台都失败时回头再探第一台一次（防慢但活着被超时误判），
         // 仍是一次性顺序探，不轮询、不持续摸休息机。
-        return probe(duty).then(function (ok3) { return ok3 ? duty : null; });
+        return probe(order[0]).then(function (ok3) { return ok3 ? save(order[0]) : null; });
       });
     });
   }
