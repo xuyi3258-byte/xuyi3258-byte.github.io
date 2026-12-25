@@ -182,7 +182,7 @@
   }
   #status {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: 14px; min-height: 1.4em; margin: 2px 0 6px; color: rgba(244,249,253,.92);
+    font-size: 14px; line-height: 1.55; text-align: left; min-height: 1.4em; margin: 2px 0 6px; color: rgba(244,249,253,.92);
     padding: 7px 16px; border-radius: 999px; max-width: 100%;
     background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -451,42 +451,53 @@
   var status = document.getElementById('status');
   var logo = document.getElementById('main-logo');
 
+  /* 探活超时 5 秒：国内手机到机器的延迟经常超过 1.5 秒，
+     旧版 1.5 秒顺序探会把活着的值班机误判成「都在休息」
+     （2026-12-26 05:14 用户截图实锤：主机健康却报全灭）。
+     探休息机回平台 503 且不会把它叫醒；这只是用户主动打开
+     入口时的一次性探活，不轮询、不加任何后台探活。 */
+  var PROBE_TIMEOUT_MS = 5000;
   function probe(name) {
-    // 只探一次、1.5 秒超时。探休息机回平台 503 且不会把它叫醒。
-    // Promise.race 兜底：无 AbortController 的老浏览器也不无限等。
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 1500) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, PROBE_TIMEOUT_MS) : null;
     var req = fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { if (timer) clearTimeout(timer); return r.ok; })
       .catch(function () { if (timer) clearTimeout(timer); return false; });
+    // Promise.race 兜底：无 AbortController 的老浏览器也不无限等。
     var timeout = new Promise(function (resolve) {
-      setTimeout(function () { resolve(false); }, 1500);
+      setTimeout(function () { resolve(false); }, PROBE_TIMEOUT_MS);
     });
     return Promise.race([req, timeout]);
   }
-  function findMachine() {
-    /* 上次成功的那台优先探（仍探活校验，失效立刻回退轮班表，
-       不钉死单机）：提前交班时实际值班机常与轮班表不一致，
-       先探轮班表等于先摸休息机还白等超时。 */
-    var duty = dutyName(Date.now());
-    var order = [duty, duty === 'host' ? 'standby' : 'host'];
+  /* 优先猜测的那台：上次成功的那台优先（提前交班时实际值班机
+     常与轮班表不一致），没有记录才用轮班表。只用来预填按钮，
+     探活校验通过才算数，不钉死单机。 */
+  function preferredName() {
     try {
       var last = localStorage.getItem('yh-last-machine');
-      if (last === 'host' || last === 'standby') {
-        order = [last, last === 'host' ? 'standby' : 'host'];
-      }
+      if (last === 'host' || last === 'standby') return last;
     } catch (e) {}
-    function save(name) {
-      try { localStorage.setItem('yh-last-machine', name); } catch (e) {}
-      return name;
-    }
-    return probe(order[0]).then(function (ok) {
-      if (ok) return save(order[0]);
-      return probe(order[1]).then(function (ok2) {
-        if (ok2) return save(order[1]);
-        // 两台都失败时回头再探第一台一次（防慢但活着被超时误判），
-        // 仍是一次性顺序探，不轮询、不持续摸休息机。
-        return probe(order[0]).then(function (ok3) { return ok3 ? save(order[0]) : null; });
+    return dutyName(Date.now());
+  }
+  function findMachine() {
+    /* 两台并行探、任一成功立即用它：顺序探时排在后面的
+       值班机只探一次，网络一慢就被超时误判。并行后最长等
+       一次超时（5 秒），慢但活着也能找到。 */
+    return new Promise(function (resolve) {
+      var settled = false;
+      var failed = 0;
+      ['host', 'standby'].forEach(function (name) {
+        probe(name).then(function (ok) {
+          if (settled) return;
+          if (ok) {
+            settled = true;
+            try { localStorage.setItem('yh-last-machine', name); } catch (e) {}
+            resolve(name);
+          } else if (++failed >= 2) {
+            settled = true;
+            resolve(null);
+          }
+        });
       });
     });
   }
@@ -642,17 +653,26 @@
       logo.classList.add('searching');
       status.innerHTML = '<span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span>';
       directEnter.hidden = false;
-      /* 按钮先可点：预填轮班表值班机地址，不等探活干等；
+      /* 按钮先可点：预填上次成功/轮班表值班机地址，不等探活干等；
          探活结果回来再纠偏 href（提前交班时指向实际值班机）。 */
-      directEnter.href = origin(dutyName(Date.now()), 3000) + '/';
+      directEnter.href = origin(preferredName(), 3000) + '/';
       directEnter.removeAttribute('aria-disabled');
       retryBtn.hidden = true;
       optionsBackup.hidden = true;
+      /* 探得久就说清楚还在找、可以直接点进入，不让用户干等猜。 */
+      var slowTimer = setTimeout(function () {
+        status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以直接点「进入云海小站」</span>';
+      }, 2000);
       findMachine().then(function (name) {
+        clearTimeout(slowTimer);
         logo.classList.remove('searching');
         if (!name) {
-          status.innerHTML = '<span class="dot bad"></span><span>两台机器都在休息，稍等几分钟再找一次。</span>';
-          directEnter.hidden = true;
+          /* 探不到不等于在休息：绝不断言两台都在休息，
+             进入按钮必须留着，让用户能直接进。 */
+          status.innerHTML = '<span class="dot bad"></span><span>暂时没探到值班机，可能是网络慢。机器不一定在休息——可以直接点「进入云海小站」试试，或再找一次。</span>';
+          directEnter.hidden = false;
+          directEnter.href = origin(preferredName(), 3000) + '/';
+          directEnter.removeAttribute('aria-disabled');
           retryBtn.hidden = false;
           optionsBackup.hidden = false;
           return;
@@ -698,13 +718,18 @@
     backupBtn.href = 'https://sky.yunhai.workers.dev'
       + (wantAtlas ? atlasSuffix : suffix);
   }
-  // 按钮先按轮班表填好，探测只用来纠偏（顶班/提前交班时值班机可能不是轮班表那台）。
-  fillButtons(dutyName(Date.now()));
+  // 按钮先按上次成功/轮班表填好，探测只用来纠偏（顶班/提前交班时值班机可能不是轮班表那台）。
+  fillButtons(preferredName());
 
+  var transitSlowTimer = setTimeout(function () {
+    status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以直接点下面的「进入云海小站」</span>';
+  }, 2000);
   findMachine().then(function (name) {
+    clearTimeout(transitSlowTimer);
     logo.classList.remove('searching');
     if (!name) {
-      status.innerHTML = '<span class="dot bad"></span><span>两台机器都在休息，稍等几分钟再点下面的按钮，或用备用入口。</span>';
+      // 探不到不等于在休息；进入/备用按钮都留着，可直接点。
+      status.innerHTML = '<span class="dot bad"></span><span>暂时没探到值班机，可能是网络慢。机器不一定在休息——可以直接点「进入云海小站」试试，或用备用入口。</span>';
       return;
     }
     fillButtons(name);

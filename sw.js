@@ -5,7 +5,7 @@
    避免每次打开全量重下（2026-12-23 第二次打开奇慢根因之一：
    全外壳 no-store 重下+SW 更新重载）。外壳版本靠 CACHE 号失效，
    每次改入口必须 bump。不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v21';
+const CACHE = 'yunhai-entrance-v22';
 const SHELL = [
   './',
   './index.html',
