@@ -457,7 +457,15 @@
      探休息机回平台 503 且不会把它叫醒；这只是用户主动打开
      入口时的一次性探活，不轮询、不加任何后台探活。 */
   var PROBE_TIMEOUT_MS = 5000;
-  function probe(name) {
+  /* 多方法探活（2026-12-26 05:21 用户截图实锤）：值班机健康、
+     点「进入」导航能打开，但手机浏览器里跨源 fetch /api/health
+     满 5 秒仍失败，原因未明（疑手机浏览器/网络拦跨源 fetch）。
+     故每台 fetch 与图片探活并行，任一成功即判定活：
+     图片走小站真实图标 /icons/icon-192.png（3000 端口；图鉴
+     3001 无此图，找值班机统一探 3000 即可，两站同机），
+     onload 且 naturalWidth>0 才算活；休息机平台回 503 HTML，
+     图片解码失败走 onerror，不会误判活。 */
+  function probeFetch(name) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, PROBE_TIMEOUT_MS) : null;
     var req = fetch(origin(name, 3000) + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
@@ -468,6 +476,40 @@
       setTimeout(function () { resolve(false); }, PROBE_TIMEOUT_MS);
     });
     return Promise.race([req, timeout]);
+  }
+  function probeImage(name) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var img = new Image();
+      var timer = setTimeout(function () { finish(false); }, PROBE_TIMEOUT_MS);
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        img.onload = img.onerror = null;
+        resolve(ok);
+      }
+      img.onload = function () { finish(img.naturalWidth > 0); };
+      img.onerror = function () { finish(false); };
+      // cache-bust 防吃到旧缓存误判；referrerPolicy 不带来源信息
+      try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
+      img.src = origin(name, 3000) + '/icons/icon-192.png?probe=' + Date.now();
+    });
+  }
+  function probe(name) {
+    // 两方法并行、任一成功立即判定活；都失败/超时才算不活。
+    // 总时长仍由各自 5 秒超时封顶，不叠加。
+    return new Promise(function (resolve) {
+      var settled = false;
+      var failed = 0;
+      [probeFetch(name), probeImage(name)].forEach(function (p) {
+        p.then(function (ok) {
+          if (settled) return;
+          if (ok) { settled = true; resolve(true); }
+          else if (++failed >= 2) { settled = true; resolve(false); }
+        });
+      });
+    });
   }
   /* 优先猜测的那台：上次成功的那台优先（提前交班时实际值班机
      常与轮班表不一致），没有记录才用轮班表。只用来预填按钮，
