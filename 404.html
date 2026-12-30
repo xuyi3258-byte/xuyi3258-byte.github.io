@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="云海">
-<link rel="manifest" id="manifest-link" href="manifest-yunhai.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="icon" sizes="192x192" href="icons/icon-192.png" type="image/png">
-<link rel="icon" href="cat-192.svg" type="image/svg+xml">
+<link rel="manifest" id="manifest-link" href="/manifest-yunhai.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="icon" sizes="192x192" href="/icons/icon-192.png" type="image/png">
+<link rel="icon" href="/cat-192.svg" type="image/svg+xml">
 <script>
 /* 添加到桌面：统一快捷方式叫「云海」，指向本入口的寻找页
    （manifest-yunhai，start_url 带 start=search），每次打开先找
@@ -24,8 +24,8 @@
   if (kind === 'home-cn') kind = 'home';
   if (kind === 'atlas-cn') kind = 'atlas';
   var names = {
-    'home': ['manifest-home.webmanifest', '云海小站'],
-    'atlas': ['manifest-atlas.webmanifest', '礼包图鉴']
+    'home': ['/manifest-home.webmanifest', '云海小站'],
+    'atlas': ['/manifest-atlas.webmanifest', '礼包图鉴']
   };
   if (names[kind]) {
     document.getElementById('manifest-link').href = names[kind][0];
@@ -60,7 +60,7 @@
   }
   body::before {
     content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background: url("bg.svg") center / cover no-repeat;
+    background: url("/bg.svg") center / cover no-repeat;
   }
   .card {
     position: relative; z-index: 2; width: 100%; max-width: 420px; text-align: center;
@@ -248,7 +248,7 @@
 <div class="fx-stars" aria-hidden="true"></div>
 <div class="fx-mist" aria-hidden="true"></div>
 <main class="card" id="main-card">
-  <div class="logo" id="main-logo" aria-hidden="true"><img src="cat-192.svg" alt="" width="64" height="64"></div>
+  <div class="logo" id="main-logo" aria-hidden="true"><img src="/cat-192.svg" alt="" width="64" height="64"></div>
   <h1 id="main-title">云海小站</h1>
   <p class="sub" id="main-sub">身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴</p>
   <p id="status" role="status"><span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span></p>
@@ -260,7 +260,7 @@
 
   <!-- 寻找页两选项：找到前置灰，找到后亮起 -->
   <section id="options-actions" hidden>
-    <a class="btn primary" id="direct-enter" href="#" aria-disabled="true">
+    <a class="btn primary" id="direct-enter" href="#" aria-disabled="true" tabindex="-1">
       <span class="b-main" id="direct-enter-label">进入云海小站 →</span>
     </a>
     <button class="btn ghost" id="retry-btn" type="button" hidden>再找一次</button>
@@ -290,7 +290,7 @@
   </section>
 </main>
 <main class="card" id="install-card" hidden>
-  <div class="logo" aria-hidden="true"><img src="cat-192.svg" alt="" width="64" height="64"></div>
+  <div class="logo" aria-hidden="true"><img src="/cat-192.svg" alt="" width="64" height="64"></div>
   <h1 id="install-title">添加到桌面</h1>
   <p class="sub" id="install-sub">把入口图标放到桌面，以后点图标就能开。</p>
   <div class="warn">不要收藏进站后的地址：那是某一台机器的直达地址，机器轮班休息时就打不开。从这一页添加到桌面，图标永远指向入口，每次打开都会自动找到正在值班的那台。</div>
@@ -312,6 +312,27 @@
   function dutyName(now) { return Math.floor(now / 10800000) % 2 === 0 ? 'host' : 'standby'; }
   function origin(name, port) { return 'https://' + port + '-' + IDS[name] + '.instabox.tech'; }
 
+  /* aria-disabled 只是视觉置灰：锚点仍可键盘聚焦+回车激活
+     （2026-12-30 审计实锤）。置灰时同时 tabindex=-1 移出键盘
+     顺序，并全局拦截点击/回车/空格，探活确认前绝不激活。 */
+  function setBtnDisabled(el, disabled) {
+    if (disabled) {
+      el.setAttribute('aria-disabled', 'true');
+      el.setAttribute('tabindex', '-1');
+    } else {
+      el.removeAttribute('aria-disabled');
+      el.removeAttribute('tabindex');
+    }
+  }
+  ['click', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+      var t = event.target;
+      var a = t && t.closest ? t.closest('a[aria-disabled="true"]') : null;
+      if (a) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+  });
+
   /* 复制链接：只有 clipboard 真成功才报已复制；不可用/失败时
      把链接以可选中文本显示在 status 里，提示长按复制，不假报成功。 */
   function copyLink(url, statusEl, okPrefix) {
@@ -327,14 +348,28 @@
 
   /* 注册入口 SW：让入口满足添加到桌面条件；只缓存入口外壳。
      更新策略：updateViaCache:'none' 让 sw.js 本身不吃 HTTP 缓存；
-     update 检查限频延后、新版下次打开生效，绝不中途刷新打断寻找。 */
+     update 检查限频延后，入口 HTML 新版由 SW 后台比对后通知刷新一次。 */
   if ('serviceWorker' in navigator && window.isSecureContext) {
     /* 不再 controllerchange 自动刷新：新 SW 接管时整页重载会打断
        寻找流程、重走一遍探活，用户体感第二次打开奇慢（2026-12-23
-       实锤）。新版下次打开自然生效；update 检查限频 1 小时且延后
+       实锤）。新版由 SW 后台比对通知、本次打开内刷新一次生效；update 检查限频 1 小时且延后
        到打开 3 秒后，不与首屏+探活抢链路。 */
+    /* SW 后台发现入口新版时通知页面：本次打开内自动刷新一次
+       生效，不再等下次打开（2026-12-30 审计）。sessionStorage
+       防重载循环；用户已点过按钮则不打断。 */
+    var userInteracted = false;
+    document.addEventListener('click', function () { userInteracted = true; }, true);
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      if (!event.data || event.data.type !== 'entrance-updated') return;
+      if (userInteracted) return;
+      try {
+        if (sessionStorage.getItem('yh-entrance-reloaded') === '1') return;
+        sessionStorage.setItem('yh-entrance-reloaded', '1');
+      } catch (e) {}
+      location.reload();
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
         .then(function (reg) {
           var last = 0;
           try { last = Number(localStorage.getItem('yh-sw-update-at') || 0); } catch (e) {}
@@ -470,7 +505,7 @@
     });
     return Promise.race([req, timeout]);
   }
-  function probeImage(name) {
+  function probeImage(name, port, path) {
     return new Promise(function (resolve) {
       var done = false;
       var img = new Image();
@@ -486,13 +521,15 @@
       img.onerror = function () { finish(false); };
       // cache-bust 防吃到旧缓存误判；referrerPolicy 不带来源信息
       try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
-      img.src = origin(name, 3000) + '/icons/icon-192.png?probe=' + Date.now();
+      img.src = origin(name, port || 3000) + (path || '/icons/icon-192.png') + '?probe=' + Date.now();
     });
   }
-  function probe(name) {
-    // 两方法并行、任一成功立即判定活；都失败/超时才算不活。
-    // 总时长仍由各自 5 秒超时封顶，不叠加。
-    return new Promise(function (resolve) {
+  /* 探一台机器：小站 3000 双方法（fetch+图片）任一成功算活；
+     需要图鉴时再并行探图鉴 3001 图片（/apple-touch-icon.png，
+     图鉴 /health 无 CORS 头、跨源 fetch 必失败，故只用图片）。
+     返回 {home, atlas}，atlas 未要求时为 null。 */
+  function probe(name, needAtlas) {
+    var home = new Promise(function (resolve) {
       var settled = false;
       var failed = 0;
       [probeFetch(name), probeImage(name)].forEach(function (p) {
@@ -503,47 +540,55 @@
         });
       });
     });
+    var atlas = needAtlas ? probeImage(name, 3001, '/apple-touch-icon.png')
+      : Promise.resolve(null);
+    return Promise.all([home, atlas]).then(function (r) {
+      return { home: r[0], atlas: r[1] };
+    });
   }
-  /* 优先探上次成功的那台（提前交班时实际值班机常与轮班表不
-     一致），没有记录才用轮班表。只决定探活顺序，绝不预填按钮
-     落点：猜错时按钮会把用户送进休息机（2026-12-30 实锤）。 */
+  /* 优先探哪台：last-machine 只在同一轮班块（3 小时）内有效，
+     跨块即过期改用轮班表——否则交班后首开必先摸已休息的那台
+     （2026-12-30 审计）。旧格式（无时间戳）一律视为过期。
+     只决定探活顺序，绝不预填按钮落点。 */
+  function slotOf(now) { return Math.floor(now / 10800000); }
   function preferredName() {
     try {
-      var last = localStorage.getItem('yh-last-machine');
-      if (last === 'host' || last === 'standby') return last;
+      var raw = localStorage.getItem('yh-last-machine');
+      if (raw) {
+        var rec = JSON.parse(raw);
+        if (rec && (rec.name === 'host' || rec.name === 'standby')
+            && rec.slot === slotOf(Date.now())) return rec.name;
+      }
     } catch (e) {}
     return dutyName(Date.now());
   }
+  function rememberMachine(name) {
+    try {
+      localStorage.setItem('yh-last-machine',
+        JSON.stringify({ name: name, slot: slotOf(Date.now()) }));
+    } catch (e) {}
+  }
   var BACKUP_ORIGIN = 'https://sky.yunhai.workers.dev';
-  function findMachine() {
-    /* 错峰探活：先探优先那台，1.2 秒内成功就不再摸另一台
-       （正常情况下休息机一次都不被碰）；优先那台失败或太慢，
-       再探另一台。最长约 1.2+5 秒，慢但活着也能找到。
-       只在用户主动打开入口时跑一次，不轮询、不后台探。 */
-    return new Promise(function (resolve) {
-      var settled = false;
-      var failed = 0;
-      var started = {};
-      var first = preferredName();
-      var second = first === 'host' ? 'standby' : 'host';
-      function start(name) {
-        if (started[name] || settled) return;
-        started[name] = true;
-        probe(name).then(function (ok) {
-          if (settled) return;
-          if (ok) {
-            settled = true;
-            try { localStorage.setItem('yh-last-machine', name); } catch (e) {}
-            resolve(name);
-          } else {
-            failed++;
-            if (name === first) start(second);
-            if (failed >= 2) { settled = true; resolve(null); }
-          }
-        });
+  function findMachine(needAtlas) {
+    /* 顺序探活：先探优先那台，它明确失败（双方法都失败/超时）
+       后才探另一台。旧版 1.2 秒错峰会在优先机只是慢时就去摸
+       另一台，正常值班时等于摸休息机（2026-12-30 审计），已删。
+       休息机回 503 失败很快，交班后首开不会久等；优先机慢但
+       活着时最多等满 5 秒，期间有慢提示+备用入口可点。
+       只在用户主动打开入口时跑一次，不轮询、不后台探。
+       resolve {name, atlasOk} 或 null。 */
+    var first = preferredName();
+    var second = first === 'host' ? 'standby' : 'host';
+    return probe(first, needAtlas).then(function (r) {
+      if (r.home) {
+        rememberMachine(first);
+        return { name: first, atlasOk: r.atlas };
       }
-      start(first);
-      setTimeout(function () { start(second); }, 1200);
+      return probe(second, needAtlas).then(function (r2) {
+        if (!r2.home) return null;
+        rememberMachine(second);
+        return { name: second, atlasOk: r2.atlas };
+      });
     });
   }
 
@@ -703,14 +748,15 @@
          last-machine 预填单机地址，猜错会把用户送进休息机卡住
          （2026-12-30 实锤）。等不及的用户可点下面备用入口。 */
       directEnter.href = BACKUP_ORIGIN + '/';
-      directEnter.setAttribute('aria-disabled', 'true');
+      setBtnDisabled(directEnter, true);
       directEnterLabel.textContent = '正在寻找值班机器…';
       retryBtn.hidden = true;
       optionsBackup.hidden = false;
       var slowTimer = setTimeout(function () {
         status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以先点下面「备用入口」</span>';
       }, 2000);
-      findMachine().then(function (name) {
+      findMachine(false).then(function (found) {
+        var name = found && found.name;
         clearTimeout(slowTimer);
         logo.classList.remove('searching');
         if (!name) {
@@ -720,7 +766,7 @@
           status.innerHTML = '<span class="dot bad"></span><span>暂时没探到值班机，可能是网络慢。机器不一定在休息——已切换备用线路，点下面按钮进入，或再找一次。</span>';
           directEnter.hidden = false;
           directEnter.href = BACKUP_ORIGIN + '/';
-          directEnter.removeAttribute('aria-disabled');
+          setBtnDisabled(directEnter, false);
           directEnterLabel.textContent = '进入云海小站（备用线路）→';
           retryBtn.hidden = false;
           optionsBackup.hidden = true;
@@ -728,7 +774,7 @@
         }
         status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
         directEnter.href = origin(name, 3000) + '/';
-        directEnter.removeAttribute('aria-disabled');
+        setBtnDisabled(directEnter, false);
         directEnterLabel.textContent = '进入云海小站 →';
         optionsBackup.hidden = true;
       });
@@ -775,13 +821,14 @@
   enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
   enterBtn.textContent = '进入云海小站（备用线路）';
   atlasBtn.href = BACKUP_ORIGIN + atlasSuffix;
-  atlasBtn.setAttribute('aria-disabled', 'true');
+  setBtnDisabled(atlasBtn, true);
   backupBtn.href = BACKUP_ORIGIN + (wantAtlas ? atlasSuffix : suffix);
 
   var transitSlowTimer = setTimeout(function () {
     status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以直接点下面的「进入云海小站（备用线路）」</span>';
   }, 2000);
-  findMachine().then(function (name) {
+  findMachine(wantAtlas).then(function (found) {
+    var name = found && found.name;
     clearTimeout(transitSlowTimer);
     logo.classList.remove('searching');
     if (!name) {
@@ -791,7 +838,14 @@
     }
     fillButtons(name);
     enterBtn.textContent = '进入云海小站';
-    atlasBtn.removeAttribute('aria-disabled');
+    /* 图鉴 3001 探活确认才跳（2026-12-30 审计）：小站活不等于
+       图鉴活，未确认时不自动跳图鉴、图鉴按钮保持不可点，
+       给小站入口与备用线路，不把用户送进打不开的图鉴。 */
+    if (wantAtlas && !found.atlasOk) {
+      status.innerHTML = '<span class="dot bad"></span><span>值班机找到了，但图鉴暂时没探到，可能是图鉴还没起来。可以先进入云海小站，或稍后再打开图鉴链接。</span>';
+      return;
+    }
+    setBtnDisabled(atlasBtn, false);
     status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，正在打开…</span>';
     location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
   });
