@@ -371,13 +371,12 @@
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
         .then(function (reg) {
-          var last = 0;
-          try { last = Number(localStorage.getItem('yh-sw-update-at') || 0); } catch (e) {}
-          if (Date.now() - last < 3600000) return;
+          /* v29：去掉 1 小时限频（2026-12-30 21:05 用户仍掉旧版：
+             旧外壳限频内不查新版、防钉修复迟迟不生效）。每次打开
+             延后 1.5 秒查一次，不与首屏+探活抢链路。 */
           setTimeout(function () {
-            try { localStorage.setItem('yh-sw-update-at', String(Date.now())); } catch (e) {}
             reg.update().catch(function () {});
-          }, 3000);
+          }, 1500);
         })
         .catch(function () {});
     });
@@ -563,6 +562,14 @@
        机），只是多等一次探活，不会进错。 */
     return dutyName(Date.now());
   }
+  /* v29：打开即清非值班机的 last-machine 旧钉记录（旧外壳留下的），
+     不等探活结果。 */
+  try {
+    var lm0 = JSON.parse(localStorage.getItem('yh-last-machine') || 'null');
+    if (!lm0 || lm0.name !== dutyName(Date.now())) {
+      localStorage.removeItem('yh-last-machine');
+    }
+  } catch (e) { try { localStorage.removeItem('yh-last-machine'); } catch (e2) {} }
   function rememberMachine(name) {
     try {
       if (name === dutyName(Date.now())) {
@@ -779,6 +786,21 @@
           optionsBackup.hidden = true;
           return;
         }
+        /* v29 小站防落旧版（与图鉴同口径，2026-12-30 21:05 用户
+           实锤又掉旧版）：探到的不是轮班值班机时，无法区分提前
+           交班与用户网络直连值班机被挡、另一台只是醒着的旧版机；
+           新版只在值班机，备用线路服务端学 eff 必落值班机新版，
+           故主按钮走备用线路并标注，绝不送非值班机旧版。 */
+        if (name !== dutyName(Date.now())) {
+          status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到值班机，已切换备用线路，点下面按钮就能进新版。</span>';
+          directEnter.hidden = false;
+          directEnter.href = BACKUP_ORIGIN + '/';
+          setBtnDisabled(directEnter, false);
+          directEnterLabel.textContent = '进入云海小站（备用线路）→';
+          retryBtn.hidden = false;
+          optionsBackup.hidden = true;
+          return;
+        }
         status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
         directEnter.href = origin(name, 3000) + '/';
         setBtnDisabled(directEnter, false);
@@ -827,7 +849,7 @@
      图鉴备用线路不承载，确认值班机前图鉴按钮不可点。 */
   enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
   enterBtn.textContent = '进入云海小站（备用线路）';
-  atlasBtn.href = BACKUP_ORIGIN + atlasSuffix;
+  atlasBtn.href = BACKUP_ORIGIN + '/atlas' + atlasSuffix;
   setBtnDisabled(atlasBtn, true);
   backupBtn.href = BACKUP_ORIGIN + (wantAtlas ? atlasSuffix : suffix);
 
@@ -840,7 +862,26 @@
     logo.classList.remove('searching');
     if (!name) {
       // 探不到不等于在休息；主按钮已是备用线路，可直接点。
+      // 图鉴备用线路 /atlas/ 服务端走 eff 机（2026-12-30 起），
+      // 探不到时图鉴直接走备用线路自动进，不再不可点。
+      if (wantAtlas) {
+        status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到，已切换备用线路打开图鉴…</span>';
+        location.replace(BACKUP_ORIGIN + '/atlas/' + query + location.hash);
+        return;
+      }
       status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路，点「进入云海小站（备用线路）」就能进。</span>';
+      return;
+    }
+    /* 图鉴防落旧版（2026-12-30 用户实锤看到 panel6 旧图鉴）：
+       轮班值班机探活失败、另一台探活成功时，无法区分「提前
+       交班 eff 已换机」与「用户网络直连值班机被挡、另一台只是
+       醒着的旧版机」。图鉴版本只在值班机最新，落另一台就是旧
+       版；备用线路服务端学 eff 必落值班机，故此情形图鉴走
+       备用线路，不自动跳另一台。v29 起小站同口径。 */
+    if (name !== dutyName(Date.now())) {
+      /* v29：小站与图鉴同口径防落旧版（见寻找页注释）。 */
+      status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路打开…</span>';
+      location.replace(BACKUP_ORIGIN + (wantAtlas ? '/atlas/' + query + location.hash : suffix));
       return;
     }
     fillButtons(name);
