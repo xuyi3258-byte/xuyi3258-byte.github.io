@@ -1,11 +1,11 @@
 'use strict';
 /* 入口页 Service Worker：只为让入口可添加到桌面（PWA 安装条件），
-   并在没网时给出入口外壳。导航 network-first（2 秒超时回退缓存）
-   保证新版入口不被旧版挡住；静态外壳 cache-first 后台更新，
+   并在没网时给出入口外壳。导航 cache-first + 后台更新（秒出寻找页外壳，
+   新版下次打开生效）；静态外壳 cache-first 后台更新，
    避免每次打开全量重下（2026-12-23 第二次打开奇慢根因之一：
    全外壳 no-store 重下+SW 更新重载）。外壳版本靠 CACHE 号失效，
    每次改入口必须 bump。不缓存任何机器站内页面/API。 */
-const CACHE = 'yunhai-entrance-v23';
+const CACHE = 'yunhai-entrance-v24';
 const SHELL = [
   './',
   './index.html',
