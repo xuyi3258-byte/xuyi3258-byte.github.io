@@ -554,20 +554,25 @@
      只决定探活顺序，绝不预填按钮落点。 */
   function slotOf(now) { return Math.floor(now / 10800000); }
   function preferredName() {
-    try {
-      var raw = localStorage.getItem('yh-last-machine');
-      if (raw) {
-        var rec = JSON.parse(raw);
-        if (rec && (rec.name === 'host' || rec.name === 'standby')
-            && rec.slot === slotOf(Date.now())) return rec.name;
-      }
-    } catch (e) {}
+    /* v27 防钉旧机（2026-12-30 20:36 用户实锤：主入口进旧版、
+       备用入口是新版）：轮班值班机永远优先探。last-machine 只在
+       它就是轮班值班机时才有意义（同机）；非值班机记录一律不
+       优先——旧逻辑把探到的非值班机钉住整个 3 小时轮班块，后续
+       每次先探它、成功就进旧版，永不试值班机新版。提前交班时
+       eff 机与轮班表不一致：先探轮班机，失败再探另一台（eff
+       机），只是多等一次探活，不会进错。 */
     return dutyName(Date.now());
   }
   function rememberMachine(name) {
     try {
-      localStorage.setItem('yh-last-machine',
-        JSON.stringify({ name: name, slot: slotOf(Date.now()) }));
+      if (name === dutyName(Date.now())) {
+        localStorage.setItem('yh-last-machine',
+          JSON.stringify({ name: name, slot: slotOf(Date.now()) }));
+      } else {
+        /* 非值班机只作本次兜底，绝不钉住：清掉旧记录，
+           下次打开仍先探轮班值班机。 */
+        localStorage.removeItem('yh-last-machine');
+      }
     } catch (e) {}
   }
   var BACKUP_ORIGIN = 'https://sky.yunhai.workers.dev';
