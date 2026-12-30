@@ -487,12 +487,14 @@
   var PROBE_TIMEOUT_MS = 5000;
   /* 多方法探活（2026-12-26 05:21 用户截图实锤）：值班机健康、
      点「进入」导航能打开，但手机浏览器里跨源 fetch /api/health
-     满 5 秒仍失败，原因未明（疑手机浏览器/网络拦跨源 fetch）。
-     故每台 fetch 与图片探活并行，任一成功即判定活：
-     图片走小站真实图标 /icons/icon-192.png（3000 端口；图鉴
-     3001 无此图，找值班机统一探 3000 即可，两站同机），
-     onload 且 naturalWidth>0 才算活；休息机平台回 503 HTML，
-     图片解码失败走 onerror，不会误判活。 */
+     满 5 秒仍失败。故每台 fetch 与图片探活并行，任一成功即判定活。
+     图片走小站探活专用极小图 /api/probe.png（3000 端口；找值班机
+     统一探 3000 即可，两站同机），onload 且 naturalWidth>0 才算活；
+     休息机平台回 503 HTML，图片解码失败走 onerror，不会误判活。
+     注意别改回探 /icons/icon-192.png：小站全局响应头 CORP
+     same-origin，跨源图片被浏览器拦（服务器回 200、手机判失败，
+     2026-12-30 值班机日志+本地 Chromium 实锤，图片路线从未通）；
+     /api/probe.png 与 /api/health 已在服务端放行 CORP cross-origin。 */
   function probeFetch(name) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, PROBE_TIMEOUT_MS) : null;
@@ -521,7 +523,7 @@
       img.onerror = function () { finish(false); };
       // cache-bust 防吃到旧缓存误判；referrerPolicy 不带来源信息
       try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
-      img.src = origin(name, port || 3000) + (path || '/icons/icon-192.png') + '?probe=' + Date.now();
+      img.src = origin(name, port || 3000) + (path || '/api/probe.png') + '?probe=' + Date.now();
     });
   }
   /* 探一台机器：小站 3000 双方法（fetch+图片）任一成功算活；
@@ -763,7 +765,7 @@
           /* 探不到不等于在休息：绝不断言两台都在休息。主按钮改走
              备用线路（服务端自动路由到值班机）并标注，不再指向
              猜测的单机地址。 */
-          status.innerHTML = '<span class="dot bad"></span><span>暂时没探到值班机，可能是网络慢。机器不一定在休息——已切换备用线路，点下面按钮进入，或再找一次。</span>';
+          status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路，点下面按钮就能进；想走直达也可以再找一次。</span>';
           directEnter.hidden = false;
           directEnter.href = BACKUP_ORIGIN + '/';
           setBtnDisabled(directEnter, false);
@@ -833,7 +835,7 @@
     logo.classList.remove('searching');
     if (!name) {
       // 探不到不等于在休息；主按钮已是备用线路，可直接点。
-      status.innerHTML = '<span class="dot bad"></span><span>暂时没探到值班机，可能是网络慢。机器不一定在休息——已切换备用线路，点「进入云海小站（备用线路）」进入。</span>';
+      status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路，点「进入云海小站（备用线路）」就能进。</span>';
       return;
     }
     fillButtons(name);
