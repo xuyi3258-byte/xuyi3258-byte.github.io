@@ -587,7 +587,7 @@
   /* v30 国内网选线路（2026-12-31 用户实锤：能找到机器、框架能开，
      图片和内容不出来）：探活小图 68B 成功不等于整页资源能拉完。
      找到值班机后，再并行实测两条线路拉一份真实内容数据
-     （/data/events.json 约 8.5KB，服务端已给入口域名 CORS）：
+     （v31 改测真实主样式 style-v2.css 约 155KB：8.5KB 小数据能过不代表样式拉得完，用户 12:37 首访裸页面实锤；服务端已给入口域名 CORS）：
      直连失败/超时、或明显慢于备用线路时，主按钮改走备用线路
      并标注；备用也失败则仍走直连（不比现在差）。只在用户主动
      打开入口时各拉一次，不轮询；备用线路服务端学 eff 只落
@@ -596,7 +596,7 @@
     var t0 = Date.now();
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    var req = fetch(base + '/data/events.json?lineprobe=' + t0, {
+    var req = fetch(base + '/style-v2.css?v=86&lineprobe=' + t0, {
       cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
@@ -618,7 +618,7 @@
       .then(function (r) {
         var direct = r[0], backup = r[1];
         if (direct < 0 && backup >= 0) return 'backup';
-        if (direct >= 0 && backup >= 0 && direct > backup * 2 && direct - backup > 1500) return 'backup';
+        if (direct >= 0 && backup >= 0 && ((direct > backup * 1.5 && direct - backup > 800) || (direct > 4000 && backup < direct))) return 'backup';
         return 'direct';
       }).catch(function () { return 'direct'; });
   }
