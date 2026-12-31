@@ -707,13 +707,16 @@
     });
   }
   function probeTarget(isAtlas) {
-    return probeOne(isAtlas, 3500).then(function (r) {
-      if (r.state !== 'TIMEOUT') return r;
-      return probeOne(isAtlas, 3000).then(function (r2) {
+    return probeOne(isAtlas, 4000).then(function (r) {
+      if (r.state === 'PASS') return r;
+      // 超时或报错都重试一次：2026-12-31 站长手机探活假阴性
+      // （图鉴按钮手动能进），单次失败不作数。
+      return probeOne(isAtlas, 3500).then(function (r2) {
         r2.retries = 1;
         r2.ms += r.ms;
         if (r2.state === 'PASS') r2.state = 'PASS_RETRY';
         else if (r2.state === 'TIMEOUT') r2.state = 'TIMEOUT_2';
+        else if (r2.state === 'ERROR') r2.state = 'ERROR_REPEAT';
         return r2;
       });
     });
