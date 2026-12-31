@@ -289,7 +289,7 @@
       <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note"><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a></p>
+    <p class="foot-note gh-link"><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a></p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
@@ -298,10 +298,9 @@
     <a class="btn ghost" id="atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴</a>
     <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">开了代理点这条</a>
     <button class="btn ghost" id="recheck-btn" type="button" hidden>重新检测</button>
-    <a class="small-link" id="install-link" href="?start=search">添加到桌面（以后点图标就能开）</a>
-    <a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a>
+    <a class="small-link gh-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a>
   </section>
-  <p class="foot-note" id="old-entry-hint" hidden>这是旧入口，正式入口可加入桌面：<a class="small-link" href="https://sky-yunhai-apex.netlify.app/">sky-yunhai-apex.netlify.app</a></p>
+  <p class="foot-note" id="old-entry-hint" hidden>正式入口：<a class="small-link" href="https://sky-yunhai-apex.netlify.app/">sky-yunhai-apex.netlify.app</a></p>
   <p class="foot-note" id="shell-version">入口 v43</p>
   <section id="diag" hidden>
     <pre id="diag-text"></pre>
@@ -404,6 +403,9 @@
     if (location.hostname !== 'sky-yunhai-apex.netlify.app') {
       var hint = document.getElementById('old-entry-hint');
       if (hint) hint.hidden = false;
+    }
+    if (location.hostname === 'xuyi3258-byte.github.io') {
+      document.querySelectorAll('.gh-link').forEach(function (el) { el.hidden = true; });
     }
   })();
 
