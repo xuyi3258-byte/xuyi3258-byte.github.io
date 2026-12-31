@@ -1006,6 +1006,7 @@
        检测，绝不悄悄换按钮落点。直连确认更快才升级主按钮。 */
     var searchGen = 0;
     var branchDecided = false;
+    var poolFailed = false;
     function backupHome() { return BACKUP_ORIGIN; }
     function backupLabel() { return '进入云海小站 →'; }
     function searching() {
@@ -1017,6 +1018,7 @@
       probePool().then(function (r) {
         if (myGen !== searchGen || navCommitted || branchDecided) return;
         if (!probePass(r.home)) {
+          poolFailed = true;
           status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>';
           retryBtn.hidden = false;
           DIAG.branch = 'SEARCH_POOL_UNCONFIRMED';
@@ -1047,7 +1049,9 @@
              备用线路（服务端自动路由到值班机）并标注，不再指向
              猜测的单机地址。 */
           branchDecided = true;
-          status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
+          status.innerHTML = poolFailed
+            ? '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>'
+            : '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
           directEnter.hidden = false;
           directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
@@ -1063,7 +1067,9 @@
            故主按钮走备用线路并标注，绝不送非值班机旧版。 */
         if (name !== dutyName(Date.now())) {
           branchDecided = true;
-          status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
+          status.innerHTML = poolFailed
+            ? '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>'
+            : '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
           directEnter.hidden = false;
           directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
@@ -1077,7 +1083,9 @@
           if (myGen !== searchGen || navCommitted) return;
           branchDecided = true;
           if (line === 'backup') {
-            status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
+            status.innerHTML = poolFailed
+            ? '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>'
+            : '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
             directEnter.href = backupHome() + '/';
             directEnterLabel.textContent = backupLabel();
           } else {
