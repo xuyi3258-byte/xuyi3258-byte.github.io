@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-yunhai-shell="1" data-yunhai-version="43">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -220,6 +220,11 @@
     text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(2,20,32,.8); background: none; border: 0;
     padding: 8px 10px; cursor: pointer; font-family: inherit;
   }
+  #diag { margin-top: 10px; text-align: left; }
+  #diag-text { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(5,15,38,.45);
+    font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-all;
+    -webkit-user-select: text; user-select: text; }
+  #shell-version { cursor: pointer; }
   .foot-note {
     margin: 16px 0 0; font-size: 12px; line-height: 1.65; color: rgba(238,246,253,.78); text-shadow: 0 1px 8px rgba(2,20,32,.85); text-align: center;
   }
@@ -263,8 +268,9 @@
     <a class="btn primary" id="direct-enter" href="#" aria-disabled="true" tabindex="-1">
       <span class="b-main" id="direct-enter-label">进入云海小站 →</span>
     </a>
-    <button class="btn ghost" id="retry-btn" type="button" hidden>再找一次</button>
-    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/" hidden>备用入口（打开慢时用）</a>
+    <a class="btn ghost" id="options-atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴（国内备用线）</a>
+    <button class="btn ghost" id="retry-btn" type="button" hidden>重新检测</button>
+    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/">另一条线进小站（国外/代理推荐）</a>
     <button class="btn ghost" id="create-shortcut" type="button" aria-expanded="false" aria-controls="shortcut-panel">
       <span class="b-main">创建桌面快捷方式</span>
       <span class="b-sub">图标放桌面，以后点它先寻找机器</span>
@@ -278,15 +284,23 @@
       <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服</p>
+    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服<br><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a><br><a class="small-link" href="https://sky.yunhai.workers.dev/">备用线打不开？试试另一条线</a></p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
   <section id="transit-actions" hidden>
-    <a class="btn primary" id="enter" href="https://sky.yunhai.workers.dev/">进入云海小站</a>
-    <a class="btn ghost" id="atlas" href="https://sky.yunhai.workers.dev/">打开礼包图鉴</a>
-    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">备用入口（打开慢时用）</a>
+    <a class="btn primary" id="enter" href="https://sky-yunhai-app.netlify.app/">进入云海小站（国内备用线）</a>
+    <a class="btn ghost" id="atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴（国内备用线）</a>
+    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">另一条线（国外/代理推荐）</a>
+    <button class="btn ghost" id="recheck-btn" type="button" hidden>重新检测</button>
     <a class="small-link" id="install-link" href="?start=search">添加到桌面（以后点图标就能开）</a>
+    <a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a>
+  </section>
+  <p class="foot-note" id="old-entry-hint" hidden>这是旧入口，正式入口可加入桌面：<a class="small-link" href="https://sky-yunhai-apex.netlify.app/">sky-yunhai-apex.netlify.app</a></p>
+  <p class="foot-note" id="shell-version">入口 v43</p>
+  <section id="diag" hidden>
+    <pre id="diag-text"></pre>
+    <button class="small-link" id="diag-copy" type="button">复制诊断摘要</button>
   </section>
 </main>
 <main class="card" id="install-card" hidden>
@@ -332,6 +346,61 @@
       if (a) { event.preventDefault(); event.stopPropagation(); }
     }, true);
   });
+
+  /* v43 诊断与导航竞态守卫：后台探活不得覆盖用户已选线路。
+     probeGen 代次 + navCommitted 标志；手动点任何线路链接即
+     提交导航，旧探活回调一律作废，自动跳转只执行一次。 */
+  var probeGen = 0;
+  var navCommitted = false;
+  var DIAG = { shell: 43, home: '-', atlas: '-', pool: '-', branch: '-',
+    source: '-', gen: 0, committed: false, cache: '-', retries: 0 };
+  function diagRender() {
+    var el = document.getElementById('diag-text');
+    if (!el) return;
+    el.textContent = [
+      'shell v' + DIAG.shell + ' cache=' + DIAG.cache,
+      'home=' + DIAG.home + ' atlas=' + DIAG.atlas + ' pool=' + DIAG.pool,
+      'branch=' + DIAG.branch + ' source=' + DIAG.source,
+      'gen=' + DIAG.gen + ' committed=' + DIAG.committed + ' retries=' + DIAG.retries
+    ].join('\n');
+  }
+  document.addEventListener('click', function (event) {
+    var t = event.target;
+    var a = t && t.closest ? t.closest('a.btn, a.small-link') : null;
+    if (a && a.getAttribute('href') && a.getAttribute('href') !== '#'
+        && !a.hasAttribute('aria-disabled')) {
+      navCommitted = true;
+      DIAG.committed = true;
+      if (DIAG.source === '-') DIAG.source = 'MANUAL';
+      diagRender();
+    }
+  }, true);
+  (function () {
+    var taps = 0, tapTimer = null;
+    var ver = document.getElementById('shell-version');
+    if (ver) ver.addEventListener('click', function () {
+      taps += 1;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(function () { taps = 0; }, 1200);
+      if (taps >= 3) {
+        taps = 0;
+        var d = document.getElementById('diag');
+        d.hidden = !d.hidden;
+        DIAG.cache = (navigator.serviceWorker && navigator.serviceWorker.controller)
+          ? 'SW' : 'NONE';
+        diagRender();
+      }
+    });
+    var copyBtn = document.getElementById('diag-copy');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      copyLink(document.getElementById('diag-text').textContent,
+        document.getElementById('diag-text'), '');
+    });
+    if (location.hostname !== 'sky-yunhai-apex.netlify.app') {
+      var hint = document.getElementById('old-entry-hint');
+      if (hint) hint.hidden = false;
+    }
+  })();
 
   /* 复制链接：只有 clipboard 真成功才报已复制；不可用/失败时
      把链接以可选中文本显示在 status 里，提示长按复制，不假报成功。 */
@@ -582,45 +651,177 @@
       }
     } catch (e) {}
   }
-  var BACKUP_ORIGIN = 'https://sky.yunhai.workers.dev';
-
+  /* 线路分工与过渡兜底（2026-12-31 用户提醒：三个链接都是
+     Netlify、GitHub 寻机又全是国外线，过渡情况要考虑全）：
+     - 主备用线恒为 Netlify app/atlas（国内唯一实测完整可达，
+       服务端学 eff 落值班机），与寻找页开在哪个域名无关。
+       旧逻辑按寻找页域名推导：GitHub 寻找页→workers.dev、
+       cc 后缀→app.cc.*，国内全被重置，等于兜底是虚的。
+     - 另一条线恒为 workers.dev（免费、服务端学 eff，国内常
+       被重置、国外可用），只作手动逃生与主备用线探活失败
+       时的落点，页面上常驻一行小字可点。
+     - 直连值班机仍是主路（探活+测速确认后才走）。
+     过渡情形逐条有着落：积分耗尽 Netlify 三站暂停→主备用
+     线图片探活失败，不自动跳进暂停页循环，停在寻找页给
+     直连/另一条线手动选；旧快捷方式/旧分享链开 GitHub 或
+     cc 寻找页→主备用线仍是国内 Netlify 线；手机缓存旧外壳
+     →SW 后台比对刷新一次；交班瞬间探到非值班机→走主备用
+     线防落旧版。主按钮永远只去云海小站。 */
+  var BACKUP_ORIGIN = 'https://sky-yunhai-app.netlify.app';
+  var BACKUP_ATLAS = 'https://sky-yunhai-atlas.netlify.app';
+  var ALT_ORIGIN = 'https://sky.yunhai.workers.dev';
+  var ALT_ATLAS = 'https://sky.yunhai.workers.dev/atlas';
+  /* 主备用线探活状态机（v43，GPT/Gemini 审查合并）：
+     小图跨源探（小站 /api/probe.png、图鉴 /favicon.svg，经
+     Netlify→Worker→eff 值班机，只碰值班机）。onerror 只代表
+     未知错误（暂停页/4xx/5xx/DNS/TLS/重置都可能），绝不等同
+     积分暂停；超时才重试一次。两站并发：任一活只证积分池
+     未暂停（池级），目标站失败而另一站活是局部故障，停页
+     双按钮。30 秒时间桶破强缓存。 */
+  function probeOne(isAtlas, timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t0 = Date.now();
+      var img = new Image();
+      var timer = setTimeout(function () { finish('TIMEOUT'); }, timeoutMs);
+      function finish(state) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        img.onload = img.onerror = null;
+        resolve({ state: state, ms: Date.now() - t0, retries: 0 });
+      }
+      img.onload = function () { finish('PASS'); };
+      img.onerror = function () { finish('ERROR'); };
+      try { img.referrerPolicy = 'no-referrer'; } catch (e) {}
+      img.src = (isAtlas ? BACKUP_ATLAS + '/favicon.svg'
+        : BACKUP_ORIGIN + '/api/probe.png')
+        + '?probe=' + Math.floor(Date.now() / 30000);
+    });
+  }
+  function probeTarget(isAtlas) {
+    return probeOne(isAtlas, 3500).then(function (r) {
+      if (r.state !== 'TIMEOUT') return r;
+      return probeOne(isAtlas, 3000).then(function (r2) {
+        r2.retries = 1;
+        r2.ms += r.ms;
+        if (r2.state === 'PASS') r2.state = 'PASS_RETRY';
+        else if (r2.state === 'TIMEOUT') r2.state = 'TIMEOUT_2';
+        return r2;
+      });
+    });
+  }
+  function probePass(r) { return r.state === 'PASS' || r.state === 'PASS_RETRY'; }
+  function probePool() {
+    var gen = ++probeGen;
+    DIAG.gen = gen;
+    return Promise.all([probeTarget(false), probeTarget(true)])
+      .then(function (r) {
+        var home = r[0], atlas = r[1];
+        var pool;
+        if (probePass(home) && probePass(atlas)) {
+          pool = (home.retries || atlas.retries) ? 'POOL_UNSTABLE' : 'POOL_REACHABLE';
+        } else if (probePass(home) || probePass(atlas)) {
+          pool = 'POOL_REACHABLE_LOCAL_FAIL';
+        } else {
+          pool = 'POOL_UNCONFIRMED';
+        }
+        if (gen === probeGen) {
+          DIAG.home = home.state + '/' + home.ms + 'ms';
+          DIAG.atlas = atlas.state + '/' + atlas.ms + 'ms';
+          DIAG.pool = pool;
+          DIAG.retries = home.retries + atlas.retries;
+          diagRender();
+        }
+        return { gen: gen, home: home, atlas: atlas, pool: pool };
+      });
+  }
   /* v30 国内网选线路（2026-12-31 用户实锤：能找到机器、框架能开，
-     图片和内容不出来）：探活小图 68B 成功不等于整页资源能拉完。
-     找到值班机后，再并行实测两条线路拉一份真实内容数据
-     （/data/events.json 约 8.5KB，服务端已给入口域名 CORS）：
-     直连失败/超时、或明显慢于备用线路时，主按钮改走备用线路
-     并标注；备用也失败则仍走直连（不比现在差）。只在用户主动
-     打开入口时各拉一次，不轮询；备用线路服务端学 eff 只落
-     值班机，不摸休息机。入口网址不变。 */
-  function bulkProbe(base) {
+     图片和内容不出来）：探活小图成功不等于整页资源能拉完。
+     v40 提速（2026-12-31）：不再等两条线都下完整份样式——流式读到
+     约 48KB 即停（够证明大文件能持续拉，不必下完 155KB），一条线
+     明显胜出即决策并 abort 输家，总上限约 3.5 秒；测当前样式地址
+     （不带写死旧 ?v=，no-store 绕缓存）。主按钮一开始就可点走备用
+     线路（服务端学 eff 只落值班机，安全），测速只负责把主按钮升级
+     为更快的直连，绝不预填猜测单机、绝不送休息机/非值班旧版。
+     只在用户主动打开入口时各测一次，不轮询。 */
+  function bulkProbe(base, state) {
     var t0 = Date.now();
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    var req = fetch(base + '/data/events.json?lineprobe=' + t0, {
-      cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    state.ctrl = ('AbortController' in window) ? new AbortController() : null;
+    state.bytes = 0;
+    var timer = state.ctrl ? setTimeout(function () { state.ctrl.abort(); }, 3500) : null;
+    function done(ok) {
+      if (timer) clearTimeout(timer);
+      return ok ? Date.now() - t0 : -1;
+    }
+    return fetch(base + '/style-v2.css?lineprobe=' + t0, {
+      cache: 'no-store', signal: state.ctrl ? state.ctrl.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
-      return r.text();
-    }).then(function () {
-      if (timer) clearTimeout(timer);
-      return Date.now() - t0;
+      if (!r.body || !r.body.getReader) {
+        return r.text().then(function (t) {
+          state.bytes = t.length;
+          return done(t.length > 8192);
+        });
+      }
+      var reader = r.body.getReader();
+      function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) return done(state.bytes > 8192);
+          state.bytes += res.value ? res.value.length : 0;
+          if (state.bytes >= 49152) {
+            try { if (state.ctrl) state.ctrl.abort(); } catch (e) {}
+            return done(true);
+          }
+          return pump();
+        });
+      }
+      return pump();
     }).catch(function () {
-      if (timer) clearTimeout(timer);
-      return -1;
+      // 自己读够 48KB 主动 abort 也会走到这里：已证明能拉，算成功
+      return done(state.bytes >= 49152);
     });
-    var timeout = new Promise(function (resolve) {
-      setTimeout(function () { resolve(-1); }, 6500);
-    });
-    return Promise.race([req, timeout]);
   }
   function pickLine(name) {
-    return Promise.all([bulkProbe(origin(name, 3000)), bulkProbe(BACKUP_ORIGIN)])
-      .then(function (r) {
-        var direct = r[0], backup = r[1];
-        if (direct < 0 && backup >= 0) return 'backup';
-        if (direct >= 0 && backup >= 0 && direct > backup * 2 && direct - backup > 1500) return 'backup';
-        return 'direct';
-      }).catch(function () { return 'direct'; });
+    return new Promise(function (resolve) {
+      var settled = false;
+      var directState = {}, backupState = {};
+      var results = {};
+      function finish(line) {
+        if (settled) return;
+        settled = true;
+        [directState, backupState].forEach(function (st) {
+          try { if (st.ctrl) st.ctrl.abort(); } catch (e) {}
+        });
+        resolve(line);
+      }
+      function decide() {
+        var d = results.direct, b = results.backup;
+        if (d !== undefined && b !== undefined) {
+          if (d < 0 && b >= 0) return finish('backup');
+          if (d >= 0 && b >= 0 && d > b * 1.5 && d - b > 500) return finish('backup');
+          return finish('direct');
+        }
+        if (d !== undefined && d >= 0) return finish('direct'); // 直连先到，直接用
+        if (b !== undefined && b >= 0) {
+          // 备用先到：给直连 600ms 追赶窗，追不上说明直连明显慢
+          setTimeout(function () {
+            if (results.direct === undefined) finish('backup');
+          }, 600);
+        }
+      }
+      bulkProbe(origin(name, 3000), directState).then(function (ms) {
+        results.direct = ms; decide();
+      });
+      bulkProbe(BACKUP_ORIGIN, backupState).then(function (ms) {
+        results.backup = ms; decide();
+      });
+      setTimeout(function () {
+        // 总上限 3.5s：谁拉到的字节多用谁；都拉不到默认备用（国内更稳）
+        if ((backupState.bytes || 0) >= (directState.bytes || 0)) finish('backup');
+        else finish('direct');
+      }, 3500);
+    });
   }
   function findMachine(needAtlas) {
     /* 顺序探活：先探优先那台，它明确失败（双方法都失败/超时）
@@ -656,6 +857,8 @@
     /* 只去云海小站：主按钮文案与落点固定云海（3000），
        旧 localStorage 里存着 atlas 也不影响。图鉴走深链 ?to=atlas。 */
     directEnter.addEventListener('click', function () { remember('home'); });
+    /* 首次入口也给图鉴按钮（2026-12-31 用户要求），恒走备用线路。 */
+    document.getElementById('options-atlas').href = BACKUP_ATLAS + '/';
 
     /* 创建桌面快捷方式：就在寻找页一次点击完成，绝不先进站
        （进站后是单机直链，轮班休息就打不开）。
@@ -793,20 +996,42 @@
     });
 
     var directEnterLabel = document.getElementById('direct-enter-label');
+    /* v43 双按钮固定线路身份：主按钮恒国内备用线、另一条线
+       按钮恒 workers.dev，探活失败只改状态说明与显示重新
+       检测，绝不悄悄换按钮落点。直连确认更快才升级主按钮。 */
+    var searchGen = 0;
+    var branchDecided = false;
+    function backupHome() { return BACKUP_ORIGIN; }
+    function backupLabel() { return '进入云海小站（国内备用线）→'; }
     function searching() {
+      var myGen = ++searchGen;
+      branchDecided = false;
+      document.getElementById('options-atlas').href = BACKUP_ATLAS + '/';
+      optionsBackup.href = ALT_ORIGIN + '/';
+      optionsBackup.hidden = false;
+      probePool().then(function (r) {
+        if (myGen !== searchGen || navCommitted || branchDecided) return;
+        if (!probePass(r.home)) {
+          status.innerHTML = '<span class="dot bad"></span><span>国内备用线暂时无法确认，下面两条线都可以点；也可以重新检测。</span>';
+          retryBtn.hidden = false;
+          DIAG.branch = 'SEARCH_POOL_UNCONFIRMED';
+          diagRender();
+        }
+      });
       logo.classList.add('searching');
-      status.innerHTML = '<span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span>';
+      status.innerHTML = '<span class="dot"></span><span>正在寻找更快线路<span class="dots"></span>也可以先走备用线路</span>';
       directEnter.hidden = false;
-      /* 探活确认前主按钮不可点、落点先放备用线路：绝不按轮班表/
-         last-machine 预填单机地址，猜错会把用户送进休息机卡住
-         （2026-12-30 实锤）。等不及的用户可点下面备用入口。 */
-      directEnter.href = BACKUP_ORIGIN + '/';
-      setBtnDisabled(directEnter, true);
-      directEnterLabel.textContent = '正在寻找值班机器…';
+      /* v40：主按钮一开始就可点走备用线路（服务端学 eff 只落值班机，
+         不会送休息机/旧版），探活+测速后台跑，确认直连更快才升级。
+         绝不按轮班表/last-machine 预填单机地址（2026-12-30 实锤）。 */
+      directEnter.href = backupHome() + '/';
+      setBtnDisabled(directEnter, false);
+      directEnterLabel.textContent = backupLabel();
       retryBtn.hidden = true;
+      optionsBackup.href = ALT_ORIGIN + '/';
       optionsBackup.hidden = false;
       var slowTimer = setTimeout(function () {
-        status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以先点下面「备用入口」</span>';
+        status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找更快线路<span class="dots"></span>也可以先点按钮走备用线路</span>';
       }, 2000);
       findMachine(false).then(function (found) {
         var name = found && found.name;
@@ -816,13 +1041,14 @@
           /* 探不到不等于在休息：绝不断言两台都在休息。主按钮改走
              备用线路（服务端自动路由到值班机）并标注，不再指向
              猜测的单机地址。 */
-          status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路，点下面按钮就能进；想走直达也可以再找一次。</span>';
+          branchDecided = true;
+          status.innerHTML = '<span class="dot ok"></span><span>直达没探到，点下面按钮走国内备用线；另一条线也可以试。</span>';
           directEnter.hidden = false;
-          directEnter.href = BACKUP_ORIGIN + '/';
+          directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
-          directEnterLabel.textContent = '进入云海小站（备用线路）→';
+          directEnterLabel.textContent = backupLabel();
           retryBtn.hidden = false;
-          optionsBackup.hidden = true;
+          optionsBackup.hidden = false;
           return;
         }
         /* v29 小站防落旧版（与图鉴同口径，2026-12-30 21:05 用户
@@ -831,28 +1057,31 @@
            新版只在值班机，备用线路服务端学 eff 必落值班机新版，
            故主按钮走备用线路并标注，绝不送非值班机旧版。 */
         if (name !== dutyName(Date.now())) {
-          status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到值班机，已切换备用线路，点下面按钮就能进新版。</span>';
+          branchDecided = true;
+          status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到值班机，点下面按钮走国内备用线进新版。</span>';
           directEnter.hidden = false;
-          directEnter.href = BACKUP_ORIGIN + '/';
+          directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
-          directEnterLabel.textContent = '进入云海小站（备用线路）→';
+          directEnterLabel.textContent = backupLabel();
           retryBtn.hidden = false;
-          optionsBackup.hidden = true;
+          optionsBackup.hidden = false;
           return;
         }
         status.innerHTML = '<span class="dot"></span><span>已找到机器，正在测哪条线路更快<span class="dots"></span></span>';
         pickLine(name).then(function (line) {
+          if (myGen !== searchGen || navCommitted) return;
+          branchDecided = true;
           if (line === 'backup') {
             status.innerHTML = '<span class="dot ok"></span><span>直达线路拉内容太慢，已切换备用线路，点下面按钮就能进。</span>';
-            directEnter.href = BACKUP_ORIGIN + '/';
-            directEnterLabel.textContent = '进入云海小站（备用线路）→';
+            directEnter.href = backupHome() + '/';
+            directEnterLabel.textContent = backupLabel();
           } else {
             status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
             directEnter.href = origin(name, 3000) + '/';
             directEnterLabel.textContent = '进入云海小站 →';
           }
           setBtnDisabled(directEnter, false);
-          optionsBackup.hidden = true;
+          optionsBackup.hidden = false;
         });
       });
     }
@@ -888,19 +1117,62 @@
   var atlasSuffix = '/' + query + location.hash;
   function fillButtons(name) {
     enterBtn.href = origin(name, 3000) + (wantAtlas ? '/' + query + location.hash : suffix);
-    atlasBtn.href = origin(name, 3001) + atlasSuffix;
-    backupBtn.href = 'https://sky.yunhai.workers.dev'
-      + (wantAtlas ? atlasSuffix : suffix);
+    /* 图鉴按钮恒走备用线路（服务端学 eff 落值班机）：国内直连
+       3001 常被挡（2026-12-31 用户实测图鉴进不去），备用可达。 */
+    atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
+    backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN) + (wantAtlas ? atlasSuffix : suffix);
   }
   /* 探活确认前按钮只指向备用线路（服务端路由到值班机），绝不
      按轮班表/last-machine 预填单机地址——猜错会送进休息机。
      图鉴备用线路不承载，确认值班机前图鉴按钮不可点。 */
   enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
-  enterBtn.textContent = '进入云海小站（备用线路）';
-  atlasBtn.href = BACKUP_ORIGIN + '/atlas' + atlasSuffix;
-  setBtnDisabled(atlasBtn, true);
-  backupBtn.href = BACKUP_ORIGIN + (wantAtlas ? atlasSuffix : suffix);
-
+  enterBtn.textContent = '进入云海小站（国内备用线）';
+  /* 图鉴按钮从一开始就可点走主备用线（服务端学 eff，不落
+     休息机/旧版），不再等探活确认才解锁。 */
+  atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
+  setBtnDisabled(atlasBtn, false);
+  backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN) + (wantAtlas ? atlasSuffix : suffix);
+  backupBtn.textContent = '另一条线（国外/代理推荐）';
+  /* 自动跳主备用线前先探活确认（v43）：目标站明确 PASS 才
+     自动跳；失败/超时停在寻找页，双按钮固定线路身份都可
+     点，国内线保留手动再试，绝不跳未确认的 URL、绝不换
+     按钮落点。代次+navCommitted 防旧回调覆盖手动选择。 */
+  var recheckBtn = document.getElementById('recheck-btn');
+  function goBackup(directName) {
+    if (navCommitted) return;
+    status.innerHTML = '<span class="dot"></span><span>正在确认国内备用线<span class="dots"></span></span>';
+    recheckBtn.hidden = true;
+    probePool().then(function (r) {
+      if (r.gen !== probeGen || navCommitted) return;
+      var target = wantAtlas ? r.atlas : r.home;
+      if (probePass(target)) {
+        DIAG.branch = wantAtlas ? 'AUTO_BACKUP_ATLAS' : 'AUTO_BACKUP_HOME';
+        DIAG.source = 'AUTO';
+        diagRender();
+        status.innerHTML = '<span class="dot ok"></span><span>已切换国内备用线打开…</span>';
+        location.replace(wantAtlas ? BACKUP_ATLAS + '/' + query + location.hash
+          : BACKUP_ORIGIN + suffix);
+        return;
+      }
+      DIAG.branch = r.pool;
+      diagRender();
+      status.innerHTML = '<span class="dot bad"></span><span>国内备用线暂时无法确认，下面两条线都可以点；也可以重新检测。</span>';
+      atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
+      setBtnDisabled(atlasBtn, false);
+      backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN)
+        + (wantAtlas ? atlasSuffix : suffix);
+      backupBtn.textContent = '另一条线（国外/代理推荐）';
+      if (directName) {
+        enterBtn.href = origin(directName, 3000) + '/' + query + location.hash;
+        enterBtn.textContent = '进入云海小站（直达，图片可能不全）';
+      } else {
+        enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
+        enterBtn.textContent = '仍尝试国内备用线进小站';
+      }
+      recheckBtn.hidden = false;
+      recheckBtn.onclick = function () { goBackup(directName); };
+    });
+  }
   var transitSlowTimer = setTimeout(function () {
     status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以直接点下面的「进入云海小站（备用线路）」</span>';
   }, 2000);
@@ -912,12 +1184,7 @@
       // 探不到不等于在休息；主按钮已是备用线路，可直接点。
       // 图鉴备用线路 /atlas/ 服务端走 eff 机（2026-12-30 起），
       // 探不到时图鉴直接走备用线路自动进，不再不可点。
-      if (wantAtlas) {
-        status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到，已切换备用线路打开图鉴…</span>';
-        location.replace(BACKUP_ORIGIN + '/atlas/' + query + location.hash);
-        return;
-      }
-      status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路，点「进入云海小站（备用线路）」就能进。</span>';
+      goBackup(null);
       return;
     }
     /* 图鉴防落旧版（2026-12-30 用户实锤看到 panel6 旧图鉴）：
@@ -928,8 +1195,7 @@
        备用线路，不自动跳另一台。v29 起小站同口径。 */
     if (name !== dutyName(Date.now())) {
       /* v29：小站与图鉴同口径防落旧版（见寻找页注释）。 */
-      status.innerHTML = '<span class="dot ok"></span><span>已切换备用线路打开…</span>';
-      location.replace(BACKUP_ORIGIN + (wantAtlas ? '/atlas/' + query + location.hash : suffix));
+      goBackup(null);
       return;
     }
     fillButtons(name);
@@ -938,15 +1204,16 @@
        图鉴活，未确认时不自动跳图鉴、图鉴按钮保持不可点，
        给小站入口与备用线路，不把用户送进打不开的图鉴。 */
     if (wantAtlas && !found.atlasOk) {
-      status.innerHTML = '<span class="dot bad"></span><span>值班机找到了，但图鉴暂时没探到，可能是图鉴还没起来。可以先进入云海小站，或稍后再打开图鉴链接。</span>';
+      /* 国内直连 3001 探活常被挡（2026-12-31 实测），图鉴改走
+         主备用线（服务端学 eff），探活确认活着才自动跳。 */
+      goBackup(name);
       return;
     }
     setBtnDisabled(atlasBtn, false);
     status.innerHTML = '<span class="dot"></span><span>已找到机器，正在测哪条线路更快<span class="dots"></span></span>';
     pickLine(name).then(function (line) {
       if (line === 'backup') {
-        status.innerHTML = '<span class="dot ok"></span><span>直达线路拉内容太慢，已切换备用线路打开…</span>';
-        location.replace(BACKUP_ORIGIN + (wantAtlas ? '/atlas/' + query + location.hash : suffix));
+        goBackup(name);
         return;
       }
       status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，正在打开…</span>';
