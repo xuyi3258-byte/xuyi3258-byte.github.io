@@ -275,7 +275,7 @@
     </a>
     <a class="btn ghost" id="options-atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴</a>
     <button class="btn ghost" id="retry-btn" type="button" hidden>重新检测</button>
-    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/">换一条线进小站</a>
+    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/">开了代理点这条</a>
     <button class="btn ghost" id="create-shortcut" type="button" aria-expanded="false" aria-controls="shortcut-panel">
       <span class="b-main">创建桌面快捷方式</span>
       <span class="b-sub">图标放桌面，以后点它先寻找机器</span>
@@ -296,7 +296,7 @@
   <section id="transit-actions" hidden>
     <a class="btn primary" id="enter" href="https://sky-yunhai-app.netlify.app/">进入云海小站</a>
     <a class="btn ghost" id="atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴</a>
-    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">换另一条线</a>
+    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">开了代理点这条</a>
     <button class="btn ghost" id="recheck-btn" type="button" hidden>重新检测</button>
     <a class="small-link" id="install-link" href="?start=search">添加到桌面（以后点图标就能开）</a>
     <a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a>
@@ -1017,7 +1017,7 @@
       probePool().then(function (r) {
         if (myGen !== searchGen || navCommitted || branchDecided) return;
         if (!probePass(r.home)) {
-          status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或换一条线。</span>';
+          status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>';
           retryBtn.hidden = false;
           DIAG.branch = 'SEARCH_POOL_UNCONFIRMED';
           diagRender();
@@ -1136,7 +1136,7 @@
   atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
   setBtnDisabled(atlasBtn, false);
   backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN) + (wantAtlas ? atlasSuffix : suffix);
-  backupBtn.textContent = '换另一条线';
+  backupBtn.textContent = '开了代理点这条';
   /* 自动跳主备用线前先探活确认（v43）：目标站明确 PASS 才
      自动跳；失败/超时停在寻找页，双按钮固定线路身份都可
      点，国内线保留手动再试，绝不跳未确认的 URL、绝不换
@@ -1160,12 +1160,12 @@
       }
       DIAG.branch = r.pool;
       diagRender();
-      status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或换一条线。</span>';
+      status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或点代理那条。</span>';
       atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
       setBtnDisabled(atlasBtn, false);
       backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN)
         + (wantAtlas ? atlasSuffix : suffix);
-      backupBtn.textContent = '换另一条线';
+      backupBtn.textContent = '开了代理点这条';
       if (directName) {
         enterBtn.href = origin(directName, 3000) + '/' + query + location.hash;
         enterBtn.textContent = '进入云海小站（直达，图片可能不全）';
