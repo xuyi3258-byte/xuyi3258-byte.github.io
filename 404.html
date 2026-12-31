@@ -221,6 +221,14 @@
     text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(2,20,32,.8); background: none; border: 0;
     padding: 8px 10px; cursor: pointer; font-family: inherit;
   }
+  #retry-btn, #options-backup, #create-shortcut, #recheck-btn {
+    background: none; border: none; box-shadow: none; backdrop-filter: none;
+    font-size: 13.5px; font-weight: 500; color: rgba(238,246,253,.88);
+    padding: 6px 10px; min-height: 0; text-decoration: underline;
+    text-underline-offset: 3px; display: inline-block; width: auto;
+  }
+  #create-shortcut .b-sub { display: none; }
+  #create-shortcut .b-main { font-size: 13.5px; font-weight: 500; }
   #diag { margin-top: 10px; text-align: left; }
   #diag-text { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(5,15,38,.45);
     font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-all;
@@ -269,9 +277,9 @@
     <a class="btn primary" id="direct-enter" href="#" aria-disabled="true" tabindex="-1">
       <span class="b-main" id="direct-enter-label">进入云海小站 →</span>
     </a>
-    <a class="btn ghost" id="options-atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴（国内备用线）</a>
+    <a class="btn ghost" id="options-atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴</a>
     <button class="btn ghost" id="retry-btn" type="button" hidden>重新检测</button>
-    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/">另一条线进小站（国外/代理推荐）</a>
+    <a class="btn ghost" id="options-backup" href="https://sky.yunhai.workers.dev/">换一条线进小站</a>
     <button class="btn ghost" id="create-shortcut" type="button" aria-expanded="false" aria-controls="shortcut-panel">
       <span class="b-main">创建桌面快捷方式</span>
       <span class="b-sub">图标放桌面，以后点它先寻找机器</span>
@@ -285,14 +293,14 @@
       <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服<br><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a><br><a class="small-link" href="https://sky.yunhai.workers.dev/">备用线打不开？试试另一条线</a></p>
+    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服<br><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a></p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
   <section id="transit-actions" hidden>
-    <a class="btn primary" id="enter" href="https://sky-yunhai-app.netlify.app/">进入云海小站（国内备用线）</a>
-    <a class="btn ghost" id="atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴（国内备用线）</a>
-    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">另一条线（国外/代理推荐）</a>
+    <a class="btn primary" id="enter" href="https://sky-yunhai-app.netlify.app/">进入云海小站</a>
+    <a class="btn ghost" id="atlas" href="https://sky-yunhai-atlas.netlify.app/">打开礼包图鉴</a>
+    <a class="btn ghost" id="backup" href="https://sky.yunhai.workers.dev/">换另一条线</a>
     <button class="btn ghost" id="recheck-btn" type="button" hidden>重新检测</button>
     <a class="small-link" id="install-link" href="?start=search">添加到桌面（以后点图标就能开）</a>
     <a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a>
@@ -1003,7 +1011,7 @@
     var searchGen = 0;
     var branchDecided = false;
     function backupHome() { return BACKUP_ORIGIN; }
-    function backupLabel() { return '进入云海小站（国内备用线）→'; }
+    function backupLabel() { return '进入云海小站 →'; }
     function searching() {
       var myGen = ++searchGen;
       branchDecided = false;
@@ -1013,14 +1021,14 @@
       probePool().then(function (r) {
         if (myGen !== searchGen || navCommitted || branchDecided) return;
         if (!probePass(r.home)) {
-          status.innerHTML = '<span class="dot bad"></span><span>国内备用线暂时无法确认，下面两条线都可以点；也可以重新检测。</span>';
+          status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或换一条线。</span>';
           retryBtn.hidden = false;
           DIAG.branch = 'SEARCH_POOL_UNCONFIRMED';
           diagRender();
         }
       });
       logo.classList.add('searching');
-      status.innerHTML = '<span class="dot"></span><span>正在寻找更快线路<span class="dots"></span>也可以先走备用线路</span>';
+      status.innerHTML = '<span class="dot"></span><span>正在找线路<span class="dots"></span>也可以直接点下面进</span>';
       directEnter.hidden = false;
       /* v40：主按钮一开始就可点走备用线路（服务端学 eff 只落值班机，
          不会送休息机/旧版），探活+测速后台跑，确认直连更快才升级。
@@ -1032,7 +1040,7 @@
       optionsBackup.href = ALT_ORIGIN + '/';
       optionsBackup.hidden = false;
       var slowTimer = setTimeout(function () {
-        status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找更快线路<span class="dots"></span>也可以先点按钮走备用线路</span>';
+        status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在找<span class="dots"></span>也可以直接点下面进</span>';
       }, 2000);
       findMachine(false).then(function (found) {
         var name = found && found.name;
@@ -1043,7 +1051,7 @@
              备用线路（服务端自动路由到值班机）并标注，不再指向
              猜测的单机地址。 */
           branchDecided = true;
-          status.innerHTML = '<span class="dot ok"></span><span>直达没探到，点下面按钮走国内备用线；另一条线也可以试。</span>';
+          status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
           directEnter.hidden = false;
           directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
@@ -1059,7 +1067,7 @@
            故主按钮走备用线路并标注，绝不送非值班机旧版。 */
         if (name !== dutyName(Date.now())) {
           branchDecided = true;
-          status.innerHTML = '<span class="dot ok"></span><span>直达线路没探到值班机，点下面按钮走国内备用线进新版。</span>';
+          status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
           directEnter.hidden = false;
           directEnter.href = backupHome() + '/';
           setBtnDisabled(directEnter, false);
@@ -1073,7 +1081,7 @@
           if (myGen !== searchGen || navCommitted) return;
           branchDecided = true;
           if (line === 'backup') {
-            status.innerHTML = '<span class="dot ok"></span><span>直达线路拉内容太慢，已切换备用线路，点下面按钮就能进。</span>';
+            status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，点下面就能进。</span>';
             directEnter.href = backupHome() + '/';
             directEnterLabel.textContent = backupLabel();
           } else {
@@ -1127,13 +1135,13 @@
      按轮班表/last-machine 预填单机地址——猜错会送进休息机。
      图鉴备用线路不承载，确认值班机前图鉴按钮不可点。 */
   enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
-  enterBtn.textContent = '进入云海小站（国内备用线）';
+  enterBtn.textContent = '进入云海小站';
   /* 图鉴按钮从一开始就可点走主备用线（服务端学 eff，不落
      休息机/旧版），不再等探活确认才解锁。 */
   atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
   setBtnDisabled(atlasBtn, false);
   backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN) + (wantAtlas ? atlasSuffix : suffix);
-  backupBtn.textContent = '另一条线（国外/代理推荐）';
+  backupBtn.textContent = '换另一条线';
   /* 自动跳主备用线前先探活确认（v43）：目标站明确 PASS 才
      自动跳；失败/超时停在寻找页，双按钮固定线路身份都可
      点，国内线保留手动再试，绝不跳未确认的 URL、绝不换
@@ -1141,7 +1149,7 @@
   var recheckBtn = document.getElementById('recheck-btn');
   function goBackup(directName) {
     if (navCommitted) return;
-    status.innerHTML = '<span class="dot"></span><span>正在确认国内备用线<span class="dots"></span></span>';
+    status.innerHTML = '<span class="dot"></span><span>正在确认线路<span class="dots"></span></span>';
     recheckBtn.hidden = true;
     probePool().then(function (r) {
       if (r.gen !== probeGen || navCommitted) return;
@@ -1150,32 +1158,32 @@
         DIAG.branch = wantAtlas ? 'AUTO_BACKUP_ATLAS' : 'AUTO_BACKUP_HOME';
         DIAG.source = 'AUTO';
         diagRender();
-        status.innerHTML = '<span class="dot ok"></span><span>已切换国内备用线打开…</span>';
+        status.innerHTML = '<span class="dot ok"></span><span>正在打开…</span>';
         location.replace(wantAtlas ? BACKUP_ATLAS + '/' + query + location.hash
           : BACKUP_ORIGIN + suffix);
         return;
       }
       DIAG.branch = r.pool;
       diagRender();
-      status.innerHTML = '<span class="dot bad"></span><span>国内备用线暂时无法确认，下面两条线都可以点；也可以重新检测。</span>';
+      status.innerHTML = '<span class="dot bad"></span><span>国内线暂时连不上，可以再试一次，或换一条线。</span>';
       atlasBtn.href = BACKUP_ATLAS + atlasSuffix;
       setBtnDisabled(atlasBtn, false);
       backupBtn.href = (wantAtlas ? ALT_ATLAS : ALT_ORIGIN)
         + (wantAtlas ? atlasSuffix : suffix);
-      backupBtn.textContent = '另一条线（国外/代理推荐）';
+      backupBtn.textContent = '换另一条线';
       if (directName) {
         enterBtn.href = origin(directName, 3000) + '/' + query + location.hash;
         enterBtn.textContent = '进入云海小站（直达，图片可能不全）';
       } else {
         enterBtn.href = BACKUP_ORIGIN + (wantAtlas ? '/' + query + location.hash : suffix);
-        enterBtn.textContent = '仍尝试国内备用线进小站';
+        enterBtn.textContent = '再试一次国内线';
       }
       recheckBtn.hidden = false;
       recheckBtn.onclick = function () { goBackup(directName); };
     });
   }
   var transitSlowTimer = setTimeout(function () {
-    status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在寻找<span class="dots"></span>也可以直接点下面的「进入云海小站（备用线路）」</span>';
+    status.innerHTML = '<span class="dot"></span><span>网络有点慢，还在找<span class="dots"></span>也可以直接点下面进</span>';
   }, 2000);
   findMachine(wantAtlas).then(function (found) {
     var name = found && found.name;
