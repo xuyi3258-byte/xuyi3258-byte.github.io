@@ -583,6 +583,45 @@
     } catch (e) {}
   }
   var BACKUP_ORIGIN = 'https://sky.yunhai.workers.dev';
+
+  /* v30 国内网选线路（2026-12-31 用户实锤：能找到机器、框架能开，
+     图片和内容不出来）：探活小图 68B 成功不等于整页资源能拉完。
+     找到值班机后，再并行实测两条线路拉一份真实内容数据
+     （/data/events.json 约 8.5KB，服务端已给入口域名 CORS）：
+     直连失败/超时、或明显慢于备用线路时，主按钮改走备用线路
+     并标注；备用也失败则仍走直连（不比现在差）。只在用户主动
+     打开入口时各拉一次，不轮询；备用线路服务端学 eff 只落
+     值班机，不摸休息机。入口网址不变。 */
+  function bulkProbe(base) {
+    var t0 = Date.now();
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    var req = fetch(base + '/data/events.json?lineprobe=' + t0, {
+      cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('bad');
+      return r.text();
+    }).then(function () {
+      if (timer) clearTimeout(timer);
+      return Date.now() - t0;
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return -1;
+    });
+    var timeout = new Promise(function (resolve) {
+      setTimeout(function () { resolve(-1); }, 6500);
+    });
+    return Promise.race([req, timeout]);
+  }
+  function pickLine(name) {
+    return Promise.all([bulkProbe(origin(name, 3000)), bulkProbe(BACKUP_ORIGIN)])
+      .then(function (r) {
+        var direct = r[0], backup = r[1];
+        if (direct < 0 && backup >= 0) return 'backup';
+        if (direct >= 0 && backup >= 0 && direct > backup * 2 && direct - backup > 1500) return 'backup';
+        return 'direct';
+      }).catch(function () { return 'direct'; });
+  }
   function findMachine(needAtlas) {
     /* 顺序探活：先探优先那台，它明确失败（双方法都失败/超时）
        后才探另一台。旧版 1.2 秒错峰会在优先机只是慢时就去摸
@@ -801,11 +840,20 @@
           optionsBackup.hidden = true;
           return;
         }
-        status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
-        directEnter.href = origin(name, 3000) + '/';
-        setBtnDisabled(directEnter, false);
-        directEnterLabel.textContent = '进入云海小站 →';
-        optionsBackup.hidden = true;
+        status.innerHTML = '<span class="dot"></span><span>已找到机器，正在测哪条线路更快<span class="dots"></span></span>';
+        pickLine(name).then(function (line) {
+          if (line === 'backup') {
+            status.innerHTML = '<span class="dot ok"></span><span>直达线路拉内容太慢，已切换备用线路，点下面按钮就能进。</span>';
+            directEnter.href = BACKUP_ORIGIN + '/';
+            directEnterLabel.textContent = '进入云海小站（备用线路）→';
+          } else {
+            status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路</span>';
+            directEnter.href = origin(name, 3000) + '/';
+            directEnterLabel.textContent = '进入云海小站 →';
+          }
+          setBtnDisabled(directEnter, false);
+          optionsBackup.hidden = true;
+        });
       });
     }
     retryBtn.addEventListener('click', searching);
@@ -894,8 +942,16 @@
       return;
     }
     setBtnDisabled(atlasBtn, false);
-    status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，正在打开…</span>';
-    location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
+    status.innerHTML = '<span class="dot"></span><span>已找到机器，正在测哪条线路更快<span class="dots"></span></span>';
+    pickLine(name).then(function (line) {
+      if (line === 'backup') {
+        status.innerHTML = '<span class="dot ok"></span><span>直达线路拉内容太慢，已切换备用线路打开…</span>';
+        location.replace(BACKUP_ORIGIN + (wantAtlas ? '/atlas/' + query + location.hash : suffix));
+        return;
+      }
+      status.innerHTML = '<span class="dot ok"></span><span>已找到可用线路，正在打开…</span>';
+      location.replace(origin(name, port) + (wantAtlas ? '/' + query + location.hash : suffix));
+    });
   });
 })();
 </script>
