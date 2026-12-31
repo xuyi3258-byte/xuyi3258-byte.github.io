@@ -267,10 +267,6 @@
   <p class="sub" id="main-sub">身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴</p>
   <p id="status" role="status"><span class="dot"></span><span>正在寻找值班机器<span class="dots"></span></span></p>
   <noscript><div class="warn">你的浏览器没有开启 JavaScript，这一页没法自动寻找值班机器。请直接打开备用入口：<a href="https://sky.yunhai.workers.dev/">https://sky.yunhai.workers.dev/</a>（打开慢时也可用它；或开启 JavaScript 后刷新这一页）。</div></noscript>
-  <details class="why" id="why">
-    <summary>▸ 为什么打开时要先检测线路？</summary>
-    <p id="reassure">云海是免费的粉丝小站，靠两台免费机器轮班休息省钱。你打开的这台可能正在休息，所以先找到正在值班的那台，找到后停下来让你选，不会直接跳走。</p>
-  </details>
 
   <!-- 寻找页两选项：找到前置灰，找到后亮起 -->
   <section id="options-actions" hidden>
@@ -293,7 +289,7 @@
       <button class="small-link" id="shortcut-copy" type="button">复制寻找页链接</button>
       <p id="shortcut-status" class="sub"></p>
     </section>
-    <p class="foot-note">免费粉丝小站 · 无需登录 · 无需下载 · 国际服<br><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a></p>
+    <p class="foot-note"><a class="small-link" href="https://xuyi3258-byte.github.io/">这个入口打不开？用 GitHub 入口</a></p>
   </section>
 
   <!-- 深链中转：带目标的链接寻找完自动进入，按钮与原中转页一致 -->
@@ -1103,7 +1099,6 @@
   document.title = '云海小站 · 正在为你打开';
   document.getElementById('main-title').textContent = '云海小站';
   document.getElementById('main-sub').textContent = '身高测量 · 漂流瓶 · 复刻提醒 · 礼包图鉴';
-  document.getElementById('reassure').textContent = '云海小站是免费的粉丝小站，靠两台免费机器轮班休息省钱。你点的这台可能正在休息，我们会自动把你转到正在值班的那台，这是正常现象。稍等几秒，就会自动进入。';
   document.getElementById('transit-actions').hidden = false;
   logo.classList.add('searching');
   status.innerHTML = '<span class="dot"></span><span>正在为你找现在能打开的那台机器<span class="dots"></span></span>';
